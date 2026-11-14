@@ -226,3 +226,31 @@ def test_a_collection_cannot_be_changed_after_it_is_built():
     with pytest.raises(TypeError):
         tables._tables["t2"] = other  # pyright: ignore[reportIndexIssue]
     assert tables.get("t1") is T1 and tables.get("t2") is None
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("2.2", "da", {"m"}, {"m"}),
+        ("", [], {"m"}, set()),
+        ("v", [], {"m"}, "m"),
+        ("v", {"x": 1}, {"m"}, set()),
+        ("v", [1], {"m"}, set()),
+        ("v", [""], {"m"}, set()),
+        ("v", [], {""}, set()),
+        ("v", [], {"m2"}, set()),
+        ("v", ["k1"], {"m"}, set()),
+        ("v", [], {"m"}, {"s"}),
+        (None, [], {"m"}, set()),
+    ],
+)
+def test_direct_construction_applies_the_table_rules(args):  # Python only, section 8.4
+    with pytest.raises(RefsError) as e:
+        UcumTable(*args)  # pyright: ignore[reportArgumentType]
+    assert (e.value.kind, e.value.position) == ("invalid_table", None)
+
+
+def test_a_table_has_no_instance_dict():
+    with pytest.raises(TypeError):
+        vars(T1)
+    assert not hasattr(T1, "__dict__")

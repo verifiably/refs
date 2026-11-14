@@ -160,11 +160,12 @@ def _refuse_table(detail: str) -> RefsError:
     return RefsError("invalid_table", detail)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class UcumTable:
     """The release a table speaks for and its codes. `metric` is a subset of `atoms`.
 
-    Each set is copied into a new `frozenset` on construction, so no caller's mutable set is kept.
+    Construction applies the rules of docs/STANDARD.md section 8.4 and copies each set into a new
+    `frozenset`, so no caller's mutable set is kept. The instance has no `__dict__`.
     """
 
     version: str
@@ -173,8 +174,19 @@ class UcumTable:
     metric: frozenset[str]
 
     def __post_init__(self) -> None:
+        if not isinstance(self.version, str) or self.version == "":
+            raise _refuse_table("version must be a non-empty string")
         for name in ("prefixes", "atoms", "metric"):
-            object.__setattr__(self, name, frozenset(getattr(self, name)))
+            value = getattr(self, name)
+            if not isinstance(value, (set, frozenset, list, tuple)):
+                raise _refuse_table(f"{name} must be a set, list or tuple of strings")
+            if not all(isinstance(item, str) for item in value):
+                raise _refuse_table(f"{name} must hold strings only")
+            object.__setattr__(self, name, frozenset(value))
+        for code in self.prefixes:
+            _check_code(code, "prefix")
+        for code in self.atoms:
+            _check_code(code, "atom")
         if not self.metric <= self.atoms:
             raise _refuse_table("metric must be a subset of atoms")
 
