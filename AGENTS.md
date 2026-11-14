@@ -46,7 +46,8 @@ where `../nodes/python/pyproject.toml` is missing, then copies `registry/` into 
 - `tools/`: vendored from ops; never edit in place. `tools/vendor_registry.py` is this
   project's own: `just registry-vendor <snapshot> <sha256>` runs it.
 - `registry/`: the vendored Bioregistry snapshot in the pattern dialect, its
-  `registry/SOURCES.toml` and the shared `registry/local-schemes.toml`; the one copy.
+  `registry/SOURCES.toml`, the shared `registry/local-schemes.toml` and `registry/grammars.toml`
+  (which prefixes use a named grammar); the one copy.
   `just registry-sync` copies it into `python/src/refs/data/` and `ts/data/` (gitignored),
   and `registry-check` compares the copies with it.
 - `.githooks/`: git hooks; a fresh clone runs `git config core.hooksPath .githooks`. Beside
@@ -71,8 +72,11 @@ where `../nodes/python/pyproject.toml` is missing, then copies `registry/` into 
 - Module boundary: the identifier, dialect, registry and vocabulary modules import nothing
   from `nodes`; only the facet module does, and a test in each language enforces it. refs
   ships a facet and an invariant, never a kind.
-- Boundary with resolvers: refs is offline. It never fetches, resolves an identifier to a
-  term, or checks membership in a held vocabulary (quarry and beliefs do), and no code path
+- Boundary with resolvers: refs is offline. It never fetches and never resolves an identifier
+  to a term. It ships and holds no vocabulary's contents; it owns identifier grammars,
+  including a grammar whose terminals are a release's table, which the caller supplies.
+  Whether an enumerated identifier exists in a release remains the holder's check (quarry
+  and beliefs do), and no code path
   branches on what an identifier means rather than on its prefix's declared grammar.
 - Refusals are `RefsError` with a `kind` and, for a pattern, a 0-based code-point position;
   the facet's invariant raises nodes' `FacetError`. Fail early: an unknown prefix, a

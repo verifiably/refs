@@ -9,10 +9,13 @@ is, what it does not do, and runnable examples are in the repository README.
 Tier 1 (parity with Python): the pattern dialect (`checkPattern`, `compilePattern`), CURIE
 parsing (`parseCurie`, `Curie`, `Scheme`), the registry (`Registry`, `LocalScheme`, with its
 fingerprint and collisions), vocabulary declarations (`parseVocabularies`, `Vocabulary`)
-and the `refs/about` facet (`FACET`, `aboutFacet`). Tier 3, in both languages but without a
+the `refs/about` facet (`FACET`, `aboutFacet`), named grammars (`Grammar`), UCUM syntax
+(`checkUcum`), the table document and collection (`parseUcumTable`, `UcumTable`,
+`UcumTables`), and the release and reference checks (`checkRelease`, `checkReference`). Tier 3, in both languages but without a
 parity obligation: `buildAbout`. Tier 3, Python only: `rewrite`,
 `samples`, the vendoring tool, `load_vocabularies` (read a TOML file yourself and pass the
-parsed table to `parseVocabularies`) and the dialect AST.
+parsed table to `parseVocabularies`), `load_ucum_essence` (convert a held `ucum-essence.xml`
+yourself and pass the table document to `parseUcumTable`) and the dialect AST.
 
 `data/` is a copy of `../registry`, written by `just registry-sync` (gitignored, shipped in
 the package). The facet module is the only one that imports `@verifiably/nodes`; a test

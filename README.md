@@ -100,15 +100,39 @@ A kind opts in by listing `refs/about` among its facets and adding the invariant
 ships the facet and the invariant, never a kind. Self-issued vocabularies are declared with
 a `LocalScheme` (`Registry.with_local`); the standard has the details.
 
+A UCUM code is checked for syntax by `parse`, and against a table the caller supplies by
+`check_reference`, which also checks the release. The table comes from the holder's own
+`ucum-essence.xml`; refs ships none:
+
+```python
+from pathlib import Path
+
+from refs import RefsError, Registry, UcumTables, check_reference, load_ucum_essence, parse_vocabularies
+
+registry = Registry.default()
+vocabularies = parse_vocabularies({"ucum": {"issuer": "external", "release": "2.2"}}, registry)
+tables = UcumTables([load_ucum_essence(Path("ucum-essence.xml"))])  # version 2.2
+
+print(check_reference("ucum:km/h", "2.2", registry, vocabularies, tables))  # ucum:km/h
+try:
+    check_reference("ucum:hz", "2.2", registry, vocabularies, tables)  # the symbol is Hz
+except RefsError as error:
+    print(error.kind, error.position)  # unknown_unit 5
+```
+
 ### What refs does not do
 
 refs parses, validates and records identifiers, offline. It never touches the network, and
-it holds no data about what an identifier means.
+it ships and holds no vocabulary's contents: it owns identifier grammars, including a grammar
+whose terminals are a release's table, which the caller supplies. Whether an enumerated
+identifier exists in a release remains the holder's check. A UCUM code is checked against a
+table the caller supplies; whether a `qudt.unit` name or an HGNC id exists in a release is
+the holder's check.
 
 | Not in refs | Lives in |
 |-------------|----------|
 | Resolving an identifier to a label, term, ancestors or record; fetching anything | quarry |
-| Checking that an identifier is a member of a held vocabulary | beliefs (its resolution) |
+| Checking that an enumerated identifier (a `qudt.unit` name, an HGNC id) exists in a held release | the holder of that release (beliefs, quarry) |
 | Joins and indexes across corpora | a corpus-joining layer above the profiles (not yet built) |
 
 ### Consumers
@@ -123,11 +147,11 @@ it holds no data about what an identifier means.
 
 | Path | Contents |
 |------|----------|
-| `docs/STANDARD.md` | The normative portable contract: the pattern dialect, CURIEs, the registry, vocabularies, the facet. |
+| `docs/STANDARD.md` | The normative portable contract: the pattern dialect, CURIEs, the registry, vocabularies, the facet, named grammars and UCUM, the reference check. |
 | `python/` | The Python distribution (`verifiably-refs`); imports are `refs`. |
 | `ts/` | The TypeScript package (`@verifiably/refs`). |
 | `fixtures/` | The shared conformance oracles both packages read. |
-| `registry/` | The vendored Bioregistry snapshot in the pattern dialect, `SOURCES.toml`, and the shared local schemes; each package carries a gitignored copy. |
+| `registry/` | The vendored Bioregistry snapshot in the pattern dialect, `SOURCES.toml`, the shared local schemes, and `grammars.toml` (which prefixes use a named grammar); each package carries a gitignored copy. |
 | `tools/` | Files vendored from ops (see `tools/README.md`) and `vendor_registry.py`, this project's own. |
 | `.githooks/` | The pre-commit and pre-push hooks. |
 

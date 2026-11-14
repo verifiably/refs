@@ -1,6 +1,6 @@
 # The refs Standard
 
-Type: standard; document types 1. This is version 1 of the portable `refs` standard
+Type: standard; document types 1. This is version 2 of the portable `refs` standard
 for the Python (`python/src/refs/`) and TypeScript (`ts/src/`) implementations; the
 on-disk registry, vocabulary declaration and `refs/about` facet payload schemas it
 defines are currently unversioned. It specifies the pattern dialect, CURIE parsing,
@@ -20,18 +20,24 @@ fix it in the same change.
 CURIE `prefix:local`), the pinned prefix registry that gives each prefix its grammar,
 declarations that tie a prefix's identifiers to a released vocabulary, and one facet,
 `refs/about`, with which a node says which references it carries. It is offline and
-parses, validates and records identifiers; it never resolves one, fetches anything, or
-checks membership in a held vocabulary.
+parses, validates and records identifiers; it never resolves one and never fetches anything.
+It ships and holds no vocabulary's contents; it owns identifier grammars, including a grammar
+whose terminals are a release's table, which the caller supplies. Whether an enumerated
+identifier exists in a release remains the holder's check.
 
 Guarantees fall into three conformance tiers:
 
 - **Tier 1: portable contract.** The pattern dialect (§2), CURIE parsing and its errors
   (§3), the registry format, lookup, collisions and fingerprint (§4.1 to §4.6),
-  vocabulary declarations (§5), and the `refs/about` facet (§6). Both languages MUST
+  vocabulary declarations (§5), the `refs/about` facet (§6), named grammars, the UCUM
+  grammar, and the table document and collection (§8), and the release check and the
+  reference check (§9). Both languages MUST
   agree exactly on every verdict, canonical output and refusal position the fixtures
   pin (§7). Refusal *messages* (`detail`) are not pinned.
 - **Tier 2: none yet.** Every pinned behaviour is tier 1.
-- **Tier 3: per-language and tooling surface.** No parity obligation: `load_vocabularies`
+- **Tier 3: per-language and tooling surface.** No parity obligation: `load_ucum_essence`
+  (Python reads a held `ucum-essence.xml` into a `UcumTable`; the TypeScript package takes a
+  table document through `parseUcumTable`), `load_vocabularies`
   (Python reads a TOML file; the TypeScript package takes the parsed table through
   `parseVocabularies`), `refs.facet.build_about` / `buildAbout`, the Python AST (`parse_pattern`,
   `Ast`), `rewrite`, `samples`, and the vendoring tool (§4.7). They are tested by the
@@ -50,6 +56,9 @@ imports nodes, and are not exported from `refs`; every other Python name is expo
 | Local scheme | `LocalScheme(..., issued_by=)` | `new LocalScheme({ ..., issuedBy })` |
 | Vocabularies | `parse_vocabularies`, `Vocabulary` | `parseVocabularies`, `Vocabulary` |
 | The facet | `refs.facet.FACET`, `refs.facet.about_facet(registry, vocabularies)` | `FACET`, `aboutFacet(registry, vocabularies)` |
+| UCUM | `check_ucum`, `parse_ucum_table`, `UcumTable`, `UcumTables` | `checkUcum`, `parseUcumTable`, `UcumTable`, `UcumTables` |
+| Checks | `check_release`, `check_reference` | `checkRelease`, `checkReference` |
+| Named grammar | `Grammar` | `Grammar` |
 | Errors | `RefsError(kind, detail, position)` | `RefsError` with the same fields |
 
 **Errors.** A refusal is a `RefsError` carrying `kind` (§3.3), `detail` (human text) and
@@ -222,7 +231,7 @@ Fixture: `parse.json`.
 | `ambiguous_id` | text has no prefix (§3.2) |
 | `not_a_curie` | empty prefix or empty local id |
 | `unknown_prefix` | the prefix is not in the lookup; also `Registry.scheme` on a name that is not a canonical prefix |
-| `malformed` | the local id does not fully match the prefix's pattern |
+| `malformed` | the local id does not fully match the prefix's pattern, or a named grammar refused it (§8); a position is carried when a named grammar raised it |
 | `unsupported_pattern` | a pattern is outside the dialect (§2.4, with a position); a scheme was refused at vendoring (§3.2, no position) |
 | `invalid_pattern` | the engine refused a pattern the grammar accepted (§2.5) |
 | `local_collision` | a local scheme shadows the registry, repeats a prefix, or breaks the `issued_by` prefix rule (§4.5) |
@@ -748,6 +757,16 @@ its invariant calls `parse`, compares the canonical text, then calls `check_rele
 not call `check_reference`. Fixture: `reference.json`.
 
 ## Versions
+
+- **2 — 2026-11-14:** Named grammars and their revisions (§8.6, `registry/grammars.toml`);
+  the UCUM grammar with `check_ucum`, the table document and collection, and resolution
+  (§8); the release check `check_release` and the reference check `check_reference` (§9),
+  with the facet using the release check; the `qudt.unit` bridge scheme; six error kinds
+  (`unknown_unit`, `invalid_table`, `release_required`, `release_forbidden`,
+  `unknown_release`, `no_table`) and a position on `malformed` from a named grammar (§3.3);
+  and the scope sentence of §1, which now says refs holds no vocabulary's contents. The
+  fingerprint payload gained `grammar` per scheme (§4.6), so the default registry
+  fingerprint changed to `3aab9f1cae566545dd0f9b1bdab82b2fdbfd5aede77977ef2cd21c1d0963f01a`.
 
 - **1 — 2026-10-29:** Initial portable standard across Python and TypeScript: the
   pattern dialect (§2), CURIE parsing and canonicalisation (§3), the pinned
