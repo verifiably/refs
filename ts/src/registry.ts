@@ -74,7 +74,9 @@ export function readData(name: string, directory: URL = new URL("../data/", impo
   } catch (e) {
     // The data directory is a gitignored copy of registry/, so a fresh checkout lacks it.
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new Error(`refs registry data ${JSON.stringify(name)} is missing; run \`just registry-sync\``, { cause: e });
+      throw new Error(`refs registry data ${JSON.stringify(name)} is missing; run \`just registry-sync\``, {
+        cause: e,
+      });
     }
     throw e;
   }

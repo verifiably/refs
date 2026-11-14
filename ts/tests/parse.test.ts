@@ -114,7 +114,14 @@ describe("named grammars", () => {
 
   test("the grammar survives withLocal", () => {
     const reg = registry.withLocal([
-      new LocalScheme({ prefix: "lit.x", name: "x", pattern: "^[0-9]+$", uriFormat: null, why: "test", issuedBy: "lit" }),
+      new LocalScheme({
+        prefix: "lit.x",
+        name: "x",
+        pattern: "^[0-9]+$",
+        uriFormat: null,
+        why: "test",
+        issuedBy: "lit",
+      }),
     ]);
     expect(reg.scheme("ucum").grammar).toEqual(new Grammar("ucum", 1));
   });

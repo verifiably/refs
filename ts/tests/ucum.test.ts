@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as root from "../src/index.js";
-import { RefsError, UcumTables, checkUcum, parseUcumTable, type UcumTable } from "../src/index.js";
+import { RefsError, type UcumTable, UcumTables, checkUcum, parseUcumTable } from "../src/index.js";
 import * as ucum from "../src/ucum.js";
 import { label, loadFixture } from "./fixtures.js";
 
