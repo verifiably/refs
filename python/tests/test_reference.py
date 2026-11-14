@@ -18,6 +18,7 @@ UCUM = json.loads((FIXTURES / "ucum.json").read_text(encoding="utf-8"))
 REG = Registry.default()
 CONTEXTS = {name: parse_vocabularies(body["vocabularies"], REG) for name, body in DOC["contexts"].items()}
 TABLES = {name: parse_ucum_table(UCUM["tables"][name]) for name in DOC["tables"]}
+T1 = TABLES["t1"]
 POSITIONLESS = {"release_forbidden", "release_required", "unknown_release", "no_table"}
 
 
@@ -95,3 +96,19 @@ def test_a_forbidden_release_says_to_declare_the_vocabulary():
     with pytest.raises(RefsError) as e:
         check_reference("ucum:km/s", "t1", REG, CONTEXTS["undeclared"], collection(["t1"]))
     assert e.value.kind == "release_forbidden" and "declare it" in e.value.detail
+
+
+@pytest.mark.parametrize("bad", [{"t1": TABLES["t1"]}, [TABLES["t1"]]], ids=["dict", "list"])
+@pytest.mark.parametrize("text", ["ucum:km/s", "ncbitaxon:9606"])
+def test_tables_that_are_not_a_collection_are_a_type_error(bad, text):
+    release = "t1" if text.startswith("ucum") else None
+    with pytest.raises(TypeError):
+        check_reference(text, release, REG, CONTEXTS["declared"], bad)  # pyright: ignore[reportArgumentType]
+
+
+def test_a_table_cannot_be_changed_through_its_instance_dict():
+    with pytest.raises(TypeError):
+        vars(T1)["atoms"] = frozenset({"hz"})  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(RefsError) as e:
+        check_reference("ucum:hz", "t1", REG, CONTEXTS["declared"], UcumTables([T1]))
+    assert e.value.kind == "unknown_unit"

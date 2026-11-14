@@ -123,4 +123,23 @@ describe("reference unit tests", () => {
     expect(e.kind).toBe("release_forbidden");
     expect(e.detail).toMatch(/declare it/);
   });
+
+  test.each([
+    ["Map", () => new Map([["t1", TABLES.t1]])],
+    ["array", () => [TABLES.t1]],
+  ])("a %s as tables is a TypeError", (_name, make) => {
+    for (const [text, release] of [
+      ["ucum:km/s", "t1"],
+      ["ncbitaxon:9606", null],
+    ] as const) {
+      expect(() => checkReference(text, release, REG, CONTEXTS.declared, make() as unknown as UcumTables)).toThrow(
+        TypeError,
+      );
+    }
+  });
+
+  test("an object with its own get is a TypeError", () => {
+    const fake = { get: () => TABLES.t1 } as unknown as UcumTables;
+    expect(() => checkReference("ucum:km/s", "t1", REG, CONTEXTS.declared, fake)).toThrow(TypeError);
+  });
 });

@@ -184,6 +184,20 @@ export class UcumTable {
   }
 }
 
+let readCollection: (value: unknown) => ReadonlyMap<string, UcumTable> | undefined;
+
+/** Internal: true only for a `UcumTables` built by its constructor. Exported for `reference.ts`
+ * only and not re-exported from the package root; it reads the private map, so no property a
+ * caller adds or replaces can satisfy it. */
+export function isUcumTables(value: unknown): value is UcumTables {
+  return readCollection(value) !== undefined;
+}
+
+/** Internal: the table of `tables` for `version`, read from the private map, not the public `get`. */
+export function tableFor(tables: UcumTables, version: string): UcumTable | undefined {
+  return readCollection(tables)?.get(version);
+}
+
 /** A table collection: at most one table per version, immutable once built. */
 export class UcumTables {
   readonly #tables = new Map<string, UcumTable>();
@@ -195,6 +209,11 @@ export class UcumTables {
       this.#tables.set(table.version, table);
     }
     Object.freeze(this);
+  }
+
+  static {
+    readCollection = (value) =>
+      typeof value === "object" && value !== null && #tables in value ? value.#tables : undefined;
   }
 
   get(version: string): UcumTable | undefined {

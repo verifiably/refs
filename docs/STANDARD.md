@@ -722,7 +722,8 @@ that is neither current nor accepted is `unknown_release`. None of the three has
 
 `check_reference(text, release, registry, vocabularies, tables=None)` /
 `checkReference(...)` returns the `Curie`. `tables` is a `UcumTables` or none; any other value
-is a programming error, not a pinned refusal. The steps run in this order and the first failure
+(a dict or `Map`, a list or array, an object that merely has a `get`) raises `TypeError`, a
+programming error and not a `RefsError`, before anything else runs and whatever the prefix. The steps run in this order and the first failure
 is the one raised:
 
 1. `parse(text, registry)`; its refusals pass through. For a prefix with the `ucum` grammar

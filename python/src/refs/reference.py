@@ -42,6 +42,8 @@ def check_reference(
     tables: UcumTables | None = None,
 ) -> Curie:
     """Parse, check the release, then, when `tables` is given and the grammar is `ucum`, resolve the code."""
+    if tables is not None and not isinstance(tables, UcumTables):
+        raise TypeError(f"tables must be a UcumTables or None, not {type(tables).__name__}")
     curie = parse(text, registry)
     check_release(curie, release, vocabularies)
     grammar = registry.scheme(curie.prefix).grammar

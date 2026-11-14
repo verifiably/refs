@@ -5,7 +5,7 @@
 import { RefsError } from "./errors.js";
 import { type Curie, parseCurie } from "./ids.js";
 import type { Registry } from "./registry.js";
-import { NAME as UCUM_NAME, type UcumTables, resolveUnits } from "./ucum.js";
+import { NAME as UCUM_NAME, type UcumTables, isUcumTables, resolveUnits, tableFor } from "./ucum.js";
 import { type Vocabulary, releases } from "./vocab.js";
 
 /** Throws `release_forbidden`, `release_required` or `unknown_release` unless `release` suits the prefix. */
@@ -39,6 +39,7 @@ export function checkReference(
   vocabularies: ReadonlyMap<string, Vocabulary>,
   tables: UcumTables | null = null,
 ): Curie {
+  if (tables !== null && !isUcumTables(tables)) throw new TypeError("tables must be a UcumTables or null");
   const curie = parseCurie(text, registry);
   checkRelease(curie, release, vocabularies);
   const grammar = registry.scheme(curie.prefix).grammar;
@@ -49,7 +50,7 @@ export function checkReference(
       `${curie.prefix} is checked against tables, so a release is required; declare the vocabulary`,
     );
   }
-  const table = tables.get(release);
+  const table = tableFor(tables, release);
   if (table === undefined)
     throw new RefsError("no_table", `the collection has no table for release ${JSON.stringify(release)}`);
   try {
