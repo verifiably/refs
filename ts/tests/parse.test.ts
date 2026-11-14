@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { Curie, LocalScheme, RefsError, Registry, Scheme, parseCurie } from "../src/index.js";
+import { Curie, Grammar, LocalScheme, RefsError, Registry, Scheme, parseCurie } from "../src/index.js";
 import { loadFixture } from "./fixtures.js";
 
 interface ParseCase {
   text: string;
   canonical?: string;
   error?: string;
+  position?: number;
 }
 
 const registry = Registry.default();
@@ -25,7 +26,9 @@ describe("parse oracle", () => {
     "%s",
     (_name, c) => {
       if (c.error !== undefined) {
-        expect(refusal(() => parseCurie(c.text, registry)).kind).toBe(c.error);
+        const e = refusal(() => parseCurie(c.text, registry));
+        expect(e.kind).toBe(c.error);
+        if (c.position !== undefined) expect(e.position).toBe(c.position);
       } else {
         expect(String(parseCurie(c.text, registry))).toBe(c.canonical);
       }
@@ -96,5 +99,34 @@ describe("Curie and Scheme", () => {
     expect(() => {
       (scheme as { name: string }).name = "x";
     }).toThrow(TypeError);
+  });
+});
+
+describe("named grammars", () => {
+  test("the ucum scheme declares its grammar", () => {
+    const scheme = registry.scheme("ucum");
+    expect(scheme.grammar).toEqual(new Grammar("ucum", 1));
+    expect(scheme.pattern).toBeNull();
+    expect(scheme.matches("km/s")).toBe(true);
+    expect(scheme.matches("m s")).toBe(false);
+    expect(registry.scheme("hgnc").grammar).toBeNull();
+  });
+
+  test("the grammar survives withLocal", () => {
+    const reg = registry.withLocal([
+      new LocalScheme({ prefix: "lit.x", name: "x", pattern: "^[0-9]+$", uriFormat: null, why: "test", issuedBy: "lit" }),
+    ]);
+    expect(reg.scheme("ucum").grammar).toEqual(new Grammar("ucum", 1));
+  });
+
+  test("a grammar is frozen data", () => {
+    expect(() => {
+      (new Grammar("ucum", 1) as { revision: number }).revision = 2;
+    }).toThrow(TypeError);
+  });
+
+  test("the position counts code points before the local id", () => {
+    const e = refusal(() => parseCurie("UCUM:\u{1F600}", registry));
+    expect([e.kind, e.position]).toEqual(["malformed", 5]);
   });
 });

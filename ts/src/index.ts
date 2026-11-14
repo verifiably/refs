@@ -1,6 +1,6 @@
 export { RefsError } from "./errors.js";
 export { checkPattern, compilePattern } from "./dialect.js";
-export { Curie, Scheme, type SchemeFields, parseCurie } from "./ids.js";
+export { Curie, GRAMMARS, Grammar, Scheme, type SchemeFields, parseCurie } from "./ids.js";
 export {
   type Collision,
   LocalScheme,

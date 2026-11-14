@@ -34,5 +34,16 @@
   {"text": "europepmc:MED/a/b", "error": "malformed"},
   {"text": "europepmc:MED/a b", "error": "malformed"},
   {"text": "europepmc:MED/a?b", "error": "malformed"},
-  {"text": "europepmc:MED/a\n", "error": "malformed"}
+  {"text": "europepmc:MED/a\n", "error": "malformed"},
+  {"text": "ucum:km/s", "canonical": "ucum:km/s"},
+  {"text": "UCUM:mg/dL", "canonical": "ucum:mg/dL"},
+  {"text": "ucum:{a:b}", "canonical": "ucum:{a:b}"},
+  {"text": "ucum:hz", "canonical": "ucum:hz"},
+  {"text": "ucum:m s", "error": "malformed", "position": 6},
+  {"text": "UCUM:not a unit", "error": "malformed", "position": 8},
+  {"text": "ucum:m/", "error": "malformed", "position": 7},
+  {"text": "qudt.unit:M-PER-SEC", "canonical": "qudt.unit:M-PER-SEC"},
+  {"text": "QUDT.Unit:2PiRAD", "canonical": "qudt.unit:2PiRAD"},
+  {"text": "qudt.unit:M PER SEC", "error": "malformed"},
+  {"text": "qudt.unit:-M", "error": "malformed"}
 ]

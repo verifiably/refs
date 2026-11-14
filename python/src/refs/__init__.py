@@ -2,15 +2,17 @@ from __future__ import annotations
 
 from refs.dialect import Ast, check_pattern, compile_pattern, parse_pattern
 from refs.errors import RefsError
-from refs.ids import Curie, Scheme, parse
+from refs.ids import GRAMMARS, Curie, Grammar, Scheme, parse
 from refs.registry import Collision, LocalScheme, Registry
 from refs.ucum import UcumTable, UcumTables, check_ucum, load_ucum_essence, parse_ucum_table
 from refs.vocab import Vocabulary, load_vocabularies, parse_vocabularies
 
 __all__ = [
+    "GRAMMARS",
     "Ast",
     "Collision",
     "Curie",
+    "Grammar",
     "LocalScheme",
     "RefsError",
     "Registry",

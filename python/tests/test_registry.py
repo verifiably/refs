@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
+import rfc8785
 
-from refs import Collision, LocalScheme, RefsError, Registry
+from refs import Collision, Grammar, LocalScheme, RefsError, Registry
 
 FIXTURES = Path(__file__).parents[2] / "fixtures"
 ORACLE = json.loads((FIXTURES / "registry.json").read_text(encoding="utf-8"))
@@ -194,3 +196,86 @@ def test_europepmc_scheme_preserves_provider_identity():
         "https://europepmc.org/article/$1",
     )
     assert scheme.synonyms == () and scheme.issued_by is None
+
+
+def test_ucum_scheme_declares_its_grammar():
+    scheme = DEFAULT.scheme("ucum")
+    assert scheme.grammar == Grammar("ucum", 1) and scheme.pattern is None
+    assert scheme.matches("km/s") and not scheme.matches("m s")
+    assert DEFAULT.scheme("hgnc").grammar is None
+
+
+def test_grammar_survives_with_local():
+    reg = DEFAULT.with_local([LocalScheme("lit.x", "x", "^[0-9]+$", None, "test", "lit")])
+    assert reg.scheme("ucum").grammar == Grammar("ucum", 1)
+
+
+def test_fingerprint_payload_carries_the_grammar_name_and_revision():
+    doc = {"version": "v", "prefixes": {"ucum": {"name": "U", "pattern": None, "uri_format": None, "synonyms": []}}}
+    plain = Registry.from_document(doc)
+    named = plain.with_grammars({"ucum": Grammar("ucum", 1)})
+    scheme = {"name": "U", "pattern": None, "uri_format": None, "synonyms": [], "issued_by": None, "refused": None}
+
+    def digest(grammar):
+        payload = {"version": "v", "schemes": {"ucum": {**scheme, "grammar": grammar}}}
+        return hashlib.sha256(rfc8785.dumps(payload)).hexdigest()
+
+    assert plain.fingerprint == digest(None)
+    assert named.fingerprint == digest({"name": "ucum", "revision": 1})
+    assert plain.scheme("ucum").grammar is None  # the receiver is unchanged
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        {"ucum": "ucum"},  # not a table
+        {"ucum": {"grammar": "ucum", "revision": 1}},  # why missing
+        {"ucum": {"grammar": "ucum", "revision": 1, "why": "w", "x": 1}},  # unknown key
+        {"ucum": {"grammar": "ucum", "revision": "1", "why": "w"}},  # revision not an integer
+        {"ucum": {"grammar": "ucum", "revision": True, "why": "w"}},  # a boolean is not an integer
+        {"ucum": {"grammar": "ucum", "revision": 0, "why": "w"}},  # not positive
+        {"ucum": {"grammar": "ucum", "revision": 2, "why": "w"}},  # a revision refs does not implement
+        {"ucum": {"grammar": "regex2", "revision": 1, "why": "w"}},  # a grammar refs does not implement
+        {"ucum": {"grammar": 1, "revision": 1, "why": "w"}},  # grammar not a string
+        {"ucum": {"grammar": "ucum", "revision": 1, "why": 1}},  # why not a string
+        {"UCUM": {"grammar": "ucum", "revision": 1, "why": "w"}},  # not the canonical prefix
+        {"nope": {"grammar": "ucum", "revision": 1, "why": "w"}},  # unknown prefix
+        {"hgnc": {"grammar": "ucum", "revision": 1, "why": "w"}},  # the scheme has a pattern
+        {"vegbank": {"grammar": "ucum", "revision": 1, "why": "w"}},  # the scheme is refused
+    ],
+)
+def test_grammars_table_refuses(table):
+    from refs.registry import grammars_from_table
+
+    with pytest.raises(ValueError):
+        DEFAULT.with_grammars(grammars_from_table(table))
+
+
+def test_grammars_table_is_read_into_grammars():
+    from refs.registry import grammars_from_table
+
+    assert grammars_from_table({"ucum": {"grammar": "ucum", "revision": 1, "why": "w"}}) == {"ucum": Grammar("ucum", 1)}
+
+
+def test_with_grammars_returns_a_new_registry():
+    named = DEFAULT.with_grammars({})
+    assert named is not DEFAULT and named.fingerprint == DEFAULT.fingerprint
+
+
+def test_missing_grammars_data_names_the_sync_recipe(monkeypatch, tmp_path):
+    import refs.registry
+
+    monkeypatch.setattr(refs.registry.resources, "files", lambda _package: tmp_path)
+    with pytest.raises(FileNotFoundError, match="just registry-sync"):
+        refs.registry._data("grammars.toml")
+
+
+def test_default_loading_refuses_a_grammars_file_with_other_top_level_keys(monkeypatch):
+    import refs.registry
+
+    real = refs.registry._data
+    monkeypatch.setattr(
+        refs.registry, "_data", lambda name: b"[grammars]\n[other]\n" if name == "grammars.toml" else real(name)
+    )
+    with pytest.raises(ValueError, match="grammars"):
+        refs.registry._default.__wrapped__()

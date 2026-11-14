@@ -7,7 +7,7 @@ import canonicalize from "canonicalize";
 import { parse as parseToml } from "smol-toml";
 import { checkPattern } from "./dialect.js";
 import { RefsError } from "./errors.js";
-import { Scheme } from "./ids.js";
+import { GRAMMARS, Grammar, Scheme } from "./ids.js";
 
 export interface LocalSchemeFields {
   prefix: string;
@@ -68,8 +68,16 @@ export interface RegistryDocument {
 }
 
 // The data directory sits beside src/ and dist/ in the package, so this resolves from both.
-function readData(name: string): string {
-  return readFileSync(new URL(`../data/${name}`, import.meta.url), "utf-8");
+export function readData(name: string, directory: URL = new URL("../data/", import.meta.url)): string {
+  try {
+    return readFileSync(new URL(name, directory), "utf-8");
+  } catch (e) {
+    // The data directory is a gitignored copy of registry/, so a fresh checkout lacks it.
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new Error(`refs registry data ${JSON.stringify(name)} is missing; run \`just registry-sync\``, { cause: e });
+    }
+    throw e;
+  }
 }
 
 const SHARED_KEYS = ["name", "pattern", "uri_format", "why"] as const;
@@ -103,6 +111,39 @@ export function localSchemesFromTable(table: Record<string, unknown>): LocalSche
       why: fields.why as string,
     });
   });
+}
+
+const GRAMMAR_KEYS = ["grammar", "revision", "why"] as const;
+
+/** The grammars of `grammars.toml`'s `grammars` table. Each entry holds exactly the keys `grammar`
+ * (a string), `revision` (a positive integer, not a boolean) and `why` (a string); anything else is
+ * a data bug. */
+export function grammarsFromTable(table: Record<string, unknown>): Map<string, Grammar> {
+  const grammars = new Map<string, Grammar>();
+  for (const [prefix, body] of Object.entries(table)) {
+    const name = JSON.stringify(prefix);
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      throw new Error(`grammar ${name} must be a table`);
+    }
+    const fields = body as Record<string, unknown>;
+    for (const key of Object.keys(fields)) {
+      if (!(GRAMMAR_KEYS as readonly string[]).includes(key)) {
+        throw new Error(`grammar ${name} has an unknown key ${JSON.stringify(key)}`);
+      }
+    }
+    for (const key of GRAMMAR_KEYS) {
+      if (!(key in fields)) throw new Error(`grammar ${name} is missing ${JSON.stringify(key)}`);
+    }
+    for (const key of ["grammar", "why"] as const) {
+      if (typeof fields[key] !== "string") throw new Error(`grammar ${name}: ${JSON.stringify(key)} must be a string`);
+    }
+    const revision = fields.revision;
+    if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 1) {
+      throw new Error(`grammar ${name}: "revision" must be a positive integer`);
+    }
+    grammars.set(prefix, new Grammar(fields.grammar as string, revision));
+  }
+  return grammars;
 }
 
 let defaultRegistry: Registry | undefined;
@@ -155,12 +196,20 @@ export class Registry {
     return new Registry(doc.version, schemes, lookup, new Set());
   }
 
-  /** The bundled snapshot plus refs' shared local schemes. */
+  /** The bundled snapshot, refs' shared local schemes, then the named grammars. */
   static default(): Registry {
     if (defaultRegistry === undefined) {
       const upstream = Registry.fromDocument(JSON.parse(readData("bioregistry.json")) as RegistryDocument);
       const shared = (parseToml(readData("local-schemes.toml")) as { schemes: Record<string, unknown> }).schemes;
-      defaultRegistry = upstream.withLocal(localSchemesFromTable(shared));
+      const withShared = upstream.withLocal(localSchemesFromTable(shared));
+      const declared = parseToml(readData("grammars.toml")) as Record<string, unknown>;
+      const keys = Object.keys(declared);
+      if (keys.length !== 1 || keys[0] !== "grammars") {
+        throw new Error(
+          `grammars.toml must have exactly one top-level key, "grammars"; found ${JSON.stringify(keys.sort())}`,
+        );
+      }
+      defaultRegistry = withShared.withGrammars(grammarsFromTable(declared.grammars as Record<string, unknown>));
     }
     return defaultRegistry;
   }
@@ -180,6 +229,7 @@ export class Registry {
               synonyms: [...s.synonyms],
               issued_by: s.issuedBy,
               refused: s.refused,
+              grammar: s.grammar === null ? null : { name: s.grammar.name, revision: s.grammar.revision },
             },
           ]),
         ),
@@ -237,6 +287,31 @@ export class Registry {
       seen.add(key);
     }
     return found;
+  }
+
+  /** A registry whose schemes named in `grammars` declare them (docs/STANDARD.md section 8.6). Each key
+   * is a canonical prefix of this registry whose scheme has no pattern and is not refused, and each
+   * grammar is one this refs implements, at the revision it implements; anything else is a data bug. */
+  withGrammars(grammars: ReadonlyMap<string, Grammar>): Registry {
+    const all = new Map(this.schemes);
+    for (const [prefix, grammar] of grammars) {
+      const name = JSON.stringify(prefix);
+      const scheme = all.get(prefix);
+      if (scheme === undefined) throw new Error(`grammar for ${name}: not a canonical prefix of the registry`);
+      if (scheme.pattern !== null) throw new Error(`grammar for ${name}: the scheme has a pattern`);
+      if (scheme.refused !== null) throw new Error(`grammar for ${name}: the scheme is refused`);
+      const implemented = GRAMMARS.get(grammar.name);
+      if (implemented === undefined) {
+        throw new Error(`grammar for ${name}: refs implements no grammar ${JSON.stringify(grammar.name)}`);
+      }
+      if (implemented.revision !== grammar.revision) {
+        throw new Error(
+          `grammar for ${name}: ${JSON.stringify(grammar.name)} revision ${grammar.revision}, but this refs implements revision ${implemented.revision}`,
+        );
+      }
+      all.set(prefix, new Scheme({ ...scheme, grammar }));
+    }
+    return new Registry(this.version, all, this.lookup, this.local);
   }
 
   /** A registry that adds `schemes`; local prefixes are stored lower-cased, like lookups. */

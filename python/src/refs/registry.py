@@ -7,7 +7,7 @@ import hashlib
 import json
 import tomllib
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import cache
 from importlib import resources
 from typing import Any, Literal
@@ -16,7 +16,7 @@ import rfc8785
 
 from refs.dialect import check_pattern
 from refs.errors import RefsError
-from refs.ids import Scheme
+from refs.ids import GRAMMARS, Grammar, Scheme
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ class Registry:
 
     @classmethod
     def default(cls) -> Registry:
-        """The bundled snapshot plus refs' shared local schemes."""
+        """The bundled snapshot, refs' shared local schemes, then the named grammars."""
         return _default()
 
     @property
@@ -105,6 +105,7 @@ class Registry:
                         "synonyms": list(s.synonyms),
                         "issued_by": s.issued_by,
                         "refused": s.refused,
+                        "grammar": None if s.grammar is None else asdict(s.grammar),
                     }
                     for prefix, s in self._schemes.items()
                 },
@@ -150,6 +151,30 @@ class Registry:
             seen.add(key)
         return found
 
+    def with_grammars(self, grammars: Mapping[str, Grammar]) -> Registry:
+        """A registry whose schemes named in `grammars` declare them (docs/STANDARD.md section 8.6). Each key
+        is a canonical prefix of this registry whose scheme has no pattern and is not refused, and each grammar is
+        one this refs implements, at the revision it implements; anything else is a data bug (`ValueError`)."""
+        schemes = dict(self._schemes)
+        for prefix, grammar in grammars.items():
+            scheme = schemes.get(prefix)
+            if scheme is None:
+                raise ValueError(f"grammar for {prefix!r}: not a canonical prefix of the registry")
+            if scheme.pattern is not None:
+                raise ValueError(f"grammar for {prefix!r}: the scheme has a pattern")
+            if scheme.refused is not None:
+                raise ValueError(f"grammar for {prefix!r}: the scheme is refused")
+            implemented = GRAMMARS.get(grammar.name)
+            if implemented is None:
+                raise ValueError(f"grammar for {prefix!r}: refs implements no grammar {grammar.name!r}")
+            if implemented[0] != grammar.revision:
+                raise ValueError(
+                    f"grammar for {prefix!r}: {grammar.name!r} revision {grammar.revision}, "
+                    f"but this refs implements revision {implemented[0]}"
+                )
+            schemes[prefix] = replace(scheme, grammar=grammar)
+        return Registry(self.version, schemes, self._lookup, self._local)
+
     def with_local(self, schemes: Iterable[LocalScheme]) -> Registry:
         """A registry that adds `schemes`; local prefixes are stored lower-cased, like lookups."""
         declared = list(schemes)
@@ -189,8 +214,38 @@ def local_schemes_from_table(table: Mapping[str, Any]) -> list[LocalScheme]:
     return schemes
 
 
+_GRAMMAR_KEYS = ("grammar", "revision", "why")
+
+
+def grammars_from_table(table: Mapping[str, Any]) -> dict[str, Grammar]:
+    """The grammars of `grammars.toml`'s `grammars` table. Each entry holds exactly the keys `grammar` (a string),
+    `revision` (a positive integer, not a boolean) and `why` (a string); anything else is a data bug."""
+    grammars: dict[str, Grammar] = {}
+    for prefix, body in table.items():
+        if not isinstance(body, Mapping):
+            raise ValueError(f"grammar {prefix!r} must be a table")  # noqa: TRY004 - one error type for a bad data file
+        for key in body:
+            if key not in _GRAMMAR_KEYS:
+                raise ValueError(f"grammar {prefix!r} has an unknown key {key!r}")
+        for key in _GRAMMAR_KEYS:
+            if key not in body:
+                raise ValueError(f"grammar {prefix!r} is missing {key!r}")
+        for key in ("grammar", "why"):
+            if not isinstance(body[key], str):
+                raise ValueError(f"grammar {prefix!r}: {key!r} must be a string")  # noqa: TRY004
+        revision = body["revision"]
+        if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
+            raise ValueError(f"grammar {prefix!r}: 'revision' must be a positive integer")
+        grammars[prefix] = Grammar(body["grammar"], revision)
+    return grammars
+
+
 @cache
 def _default() -> Registry:
     upstream = Registry.from_document(json.loads(_data("bioregistry.json")))
     shared = tomllib.loads(_data("local-schemes.toml").decode("utf-8"))["schemes"]
-    return upstream.with_local(local_schemes_from_table(shared))
+    with_shared = upstream.with_local(local_schemes_from_table(shared))
+    declared = tomllib.loads(_data("grammars.toml").decode("utf-8"))
+    if set(declared) != {"grammars"}:
+        raise ValueError(f"grammars.toml must have exactly one top-level key, 'grammars'; found {sorted(declared)}")
+    return with_shared.with_grammars(grammars_from_table(declared["grammars"]))

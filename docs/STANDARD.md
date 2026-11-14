@@ -200,9 +200,14 @@ canonical prefix, the local id is kept exactly as given (no case folding, no tri
    trailing space (` hgnc:6390`): `unknown_prefix`;
 4. a scheme whose upstream pattern had no dialect form (§4.1, `refused`): any local id is
    refused with `unsupported_pattern` (no position);
-5. a local id that does not fully match the scheme's pattern (§2.5), including
-   `hgnc:6390\n`, `hgnc:123456` and `hgnc:١٢٣`: `malformed`. A scheme with no pattern
-   accepts any non-empty local id (`aaindex:anything at all`).
+5. a scheme with a named grammar (§8.6) checks the local id against that grammar's
+   table-free form, here UCUM syntax (§8.1 to 8.3); a failure is `malformed` with a
+   position, the grammar's position plus the number of code points before the local id
+   (the typed prefix and the colon): `ucum:m s` is `malformed` at 6, `UCUM:not a unit` at 8.
+   A local id may contain `:` (`ucum:{a:b}`), since `parse` splits at the first one;
+6. a local id that does not fully match the scheme's pattern (§2.5), including
+   `hgnc:6390\n`, `hgnc:123456` and `hgnc:١٢٣`: `malformed`. A scheme with neither a
+   pattern nor a grammar accepts any non-empty local id (`aaindex:anything at all`).
 
 Otherwise the result is a `Curie` with the canonical prefix. Input accepts the canonical
 prefix or any synonym in any case (`PMID:21885717`, `PubMed ID:21885717` both give
@@ -263,7 +268,7 @@ recorded in `registry/SOURCES.toml`.
 ### 4.3 Copies
 
 `registry/` is the one copy of the registry data (`bioregistry.json`, `SOURCES.toml`,
-`local-schemes.toml`). Each package carries a gitignored copy (`python/src/refs/data/`,
+`local-schemes.toml`, `grammars.toml`). Each package carries a gitignored copy (`python/src/refs/data/`,
 `ts/data/`) written by `just registry-sync` and shipped in the built package. The gate's
 `registry-check` compares each copy with `registry/` by SHA-256 and fails on a copy that
 is missing, extra or different. Both packages therefore read the same bytes.
@@ -279,13 +284,21 @@ lacks, each a table `[schemes.<prefix>]` with `name`, `pattern` (in the dialect)
 `uri_format` and `why` (why Bioregistry does not cover it). Each key is required and a
 string, and no other key is allowed; a table that breaks this is a data bug, refused when the
 default registry loads (`ValueError` / `Error`, not a `RefsError`), so it cannot quietly
-change the fingerprint. Today `openalex.topic`, `figshare` and `europepmc`.
+change the fingerprint. Today `openalex.topic`, `figshare`, `europepmc` and `qudt.unit`.
 `europepmc` identifies a Europe PMC source/id pair (for example
 `europepmc:MED/22253597`), with pattern `^[A-Z]+/[A-Za-z0-9][A-Za-z0-9._\-]*$`
 and resolver `https://europepmc.org/article/$1`; it preserves provider identity
 without replacing the canonical per-source schemes. A shared prefix MUST be new: neither a Bioregistry prefix nor a synonym of
 one (case-insensitively). The default registry (`Registry.default()`) is the snapshot
-plus these schemes, added as local schemes with no `issued_by`.
+plus these schemes, added as local schemes with no `issued_by`, plus the named grammars
+(§8.6).
+
+`qudt.unit` is a **bridge**: Bioregistry added it after the pinned 0.15.3 snapshot, with
+this name and `uri_format` (`http://qudt.org/vocab/unit/$1`) and no pattern. Its pattern
+`^[A-Za-z0-9][A-Za-z0-9_\-]*$` matches all 2,940 unit names of QUDT v3.5.3 (one,
+`2PiRAD`, starts with a digit). The snapshot refresh removes the entry, as this section
+requires a shared prefix to be absent from Bioregistry; the pattern is then lost unless
+Bioregistry has adopted one.
 
 ### 4.5 Lookup, local schemes and collisions
 
@@ -323,12 +336,14 @@ lower-case hex SHA-256 of the UTF-8 RFC 8785 canonical JSON of the effective reg
 ```
 { "version": <registry.version>,
   "schemes": { "<canonical prefix>": { "name", "pattern", "uri_format",
-                                       "synonyms", "issued_by", "refused" } } }
+                                       "synonyms", "issued_by", "refused",
+                                       "grammar" } } }
 ```
 
 over **every** scheme: Bioregistry's (refused ones included) after the dialect rewrite,
-the shared local schemes, and any added by `with_local`. Absent values are JSON `null`
-(`pattern`, `uri_format`, `issued_by`, `refused`); `synonyms` is an array in file order
+the shared local schemes, the named grammars, and any added by `with_local`. Absent values are JSON `null`
+(`pattern`, `uri_format`, `issued_by`, `refused`, `grammar`); `grammar` is
+`{"name", "revision"}` or `null` (§8.6); `synonyms` is an array in file order
 (empty for a local scheme). `why`, `upstream_pattern` and `rules` are not in the payload,
 so a rationale edit does not change the fingerprint but a grammar change does. Object key
 order does not matter (RFC 8785 sorts it). The default registry's value is pinned by
@@ -631,6 +646,35 @@ element under the root other than those three, an `isMetric` other than `yes` or
 `Code` repeated among `base-unit` and `unit`, or bytes that are not XML is `invalid_table`; a
 file that cannot be read raises its `OSError`. The TypeScript package takes the parsed
 document, as it does for vocabularies. Fixture: `ucum.json`.
+
+### 8.6 Declaring a grammar
+
+`registry/grammars.toml` declares which prefixes use a named grammar, one table per prefix,
+`[grammars.<prefix>]`, with `grammar` (the grammar's name, a string), `revision` (a positive
+integer, not a boolean) and `why` (a string). All three keys are required and no other key is
+allowed. Today the one entry is `ucum` with `grammar = "ucum"` and `revision = 1`. The file has
+exactly one top-level key, `grammars`.
+
+A grammar's identity is its name and revision. The revision increases by one whenever any
+accept-or-refuse verdict of the grammar changes for some input: a code's syntax, a code's
+resolution against some table, or a table document's validity. A change to a refusal's position
+or kind alone changes the standard's version but not the revision. Each release of refs
+implements exactly one revision of each grammar, stated in this section (`ucum`, revision 1),
+and `fixtures/ucum.json` carries the name and revision its cases were written for, which both
+suites compare with the implemented one.
+
+Rules, checked when the default registry loads (a violation is a data bug, raised as
+`ValueError` / `Error` like a bad shared scheme, not a `RefsError`): the key is a canonical
+prefix of the snapshot or a shared scheme (the registry's `with_grammars` / `withGrammars`
+checks it against the receiver); its scheme has no pattern and is not refused; and the grammar
+name and revision are the ones this refs implements. So a refresh that brings an upstream `ucum`
+pattern, or data naming a revision the code does not implement, fails loudly and forces a
+decision.
+
+A scheme then carries `grammar`, its name and revision, or none; `Scheme.matches` asks the
+grammar, and §3.2 step 5 reports a refusal. `with_grammars` returns a new registry. The
+grammar is part of the fingerprint (§4.6), so a change to what it accepts changes the
+fingerprint through its revision. A `LocalScheme` cannot declare a grammar.
 
 ## Versions
 

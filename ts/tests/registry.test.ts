@@ -1,7 +1,12 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import canonicalize from "canonicalize";
 import { describe, expect, test } from "vitest";
-import { LocalScheme, RefsError, Registry } from "../src/index.js";
-import { localSchemesFromTable } from "../src/registry.js";
+import { Grammar, LocalScheme, RefsError, Registry } from "../src/index.js";
+import { grammarsFromTable, localSchemesFromTable, readData } from "../src/registry.js";
 import { loadFixture } from "./fixtures.js";
 
 interface Oracle {
@@ -178,7 +183,7 @@ describe("membership and lookup", () => {
   test("every shared local scheme is in the default registry", () => {
     const text = readFileSync(new URL("../../registry/local-schemes.toml", import.meta.url), "utf-8");
     const prefixes = [...text.matchAll(/^\[schemes\.("?)([^\]"]+)\1\]$/gm)].map((m) => m[2]);
-    expect(prefixes.sort()).toEqual(["europepmc", "figshare", "openalex.topic"]);
+    expect(prefixes.sort()).toEqual(["europepmc", "figshare", "openalex.topic", "qudt.unit"]);
     for (const prefix of prefixes) {
       const scheme = DEFAULT.scheme(prefix);
       expect(DEFAULT.isLocal(prefix) && !DEFAULT.isUpstream(prefix)).toBe(true);
@@ -232,4 +237,70 @@ test("Europe PMC preserves provider source/id identity", () => {
     [],
     null,
   ]);
+});
+
+describe("named grammars", () => {
+  const ucum = { grammar: "ucum", revision: 1, why: "w" };
+
+  test("the ucum scheme declares its grammar", () => {
+    const scheme = DEFAULT.scheme("ucum");
+    expect(scheme.grammar).toEqual(new Grammar("ucum", 1));
+    expect(scheme.pattern).toBeNull();
+    expect(scheme.matches("km/s")).toBe(true);
+    expect(scheme.matches("m s")).toBe(false);
+    expect(DEFAULT.scheme("hgnc").grammar).toBeNull();
+  });
+
+  test("the grammar survives withLocal", () => {
+    const reg = DEFAULT.withLocal([local("lit.x", "lit", "^[0-9]+$")]);
+    expect(reg.scheme("ucum").grammar).toEqual(new Grammar("ucum", 1));
+  });
+
+  test("the fingerprint payload carries the grammar name and revision", () => {
+    const doc = { version: "v", prefixes: { ucum: { name: "U", pattern: null, uri_format: null, synonyms: [] } } };
+    const plain = Registry.fromDocument(doc);
+    const named = plain.withGrammars(new Map([["ucum", new Grammar("ucum", 1)]]));
+    const scheme = { name: "U", pattern: null, uri_format: null, synonyms: [], issued_by: null, refused: null };
+    const digest = (grammar: unknown) =>
+      createHash("sha256")
+        .update(canonicalize({ version: "v", schemes: { ucum: { ...scheme, grammar } } }) as string, "utf-8")
+        .digest("hex");
+    expect(plain.fingerprint).toBe(digest(null));
+    expect(named.fingerprint).toBe(digest({ name: "ucum", revision: 1 }));
+    expect(plain.scheme("ucum").grammar).toBeNull(); // the receiver is unchanged
+  });
+
+  test("the table is read into grammars", () => {
+    expect(grammarsFromTable({ ucum })).toEqual(new Map([["ucum", new Grammar("ucum", 1)]]));
+  });
+
+  test.each([
+    ["not a table", { ucum: "ucum" }],
+    ["why missing", { ucum: { grammar: "ucum", revision: 1 } }],
+    ["unknown key", { ucum: { ...ucum, x: 1 } }],
+    ["revision not an integer", { ucum: { ...ucum, revision: "1" } }],
+    ["a boolean is not an integer", { ucum: { ...ucum, revision: true } }],
+    ["revision not positive", { ucum: { ...ucum, revision: 0 } }],
+    ["a revision refs does not implement", { ucum: { ...ucum, revision: 2 } }],
+    ["a grammar refs does not implement", { ucum: { ...ucum, grammar: "regex2" } }],
+    ["grammar not a string", { ucum: { ...ucum, grammar: 1 } }],
+    ["why not a string", { ucum: { ...ucum, why: 1 } }],
+    ["not the canonical prefix", { UCUM: ucum }],
+    ["unknown prefix", { nope: ucum }],
+    ["the scheme has a pattern", { hgnc: ucum }],
+    ["the scheme is refused", { vegbank: ucum }],
+  ])("the table refuses: %s", (_name, table) => {
+    expect(() => DEFAULT.withGrammars(grammarsFromTable(table))).toThrow(Error);
+  });
+
+  test("withGrammars returns a new registry", () => {
+    const same = DEFAULT.withGrammars(new Map());
+    expect(same).not.toBe(DEFAULT);
+    expect(same.fingerprint).toBe(DEFAULT.fingerprint);
+  });
+
+  test("missing grammars data names the sync recipe", () => {
+    const empty = pathToFileURL(`${mkdtempSync(join(tmpdir(), "refs-data-"))}/`);
+    expect(() => readData("grammars.toml", empty)).toThrow(/just registry-sync/);
+  });
 });

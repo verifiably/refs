@@ -146,3 +146,12 @@ describe("buildAbout", () => {
     });
   });
 });
+
+describe("a ucum entry", () => {
+  test("is checked by its syntax through parse", () => {
+    INVARIANT(node({ [FACET]: { entries: [{ id: "ucum:km/s" }] } }));
+    const message = facetError(() => INVARIANT(node({ [FACET]: { entries: [{ id: "ucum:m s" }] } }))).message;
+    expect(message).toContain("topic:t");
+    expect(message).toContain(FACET);
+  });
+});

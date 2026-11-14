@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from refs import Curie, LocalScheme, RefsError, Registry, Scheme, parse
+from refs import Curie, Grammar, LocalScheme, RefsError, Registry, Scheme, parse
 
 FIXTURES = Path(__file__).parents[2] / "fixtures"
 
@@ -29,6 +29,8 @@ def test_parse_oracle(case, registry):
         with pytest.raises(RefsError) as e:
             parse(case["text"], registry)
         assert e.value.kind == case["error"]
+        if "position" in case:
+            assert e.value.position == case["position"]
     else:
         assert str(parse(case["text"], registry)) == case["canonical"]
 
@@ -93,9 +95,26 @@ def test_identifier_modules_do_not_import_nodes(tmp_path):
 
 def test_every_shared_local_scheme_is_in_the_default_registry(registry):
     shared = tomllib.loads((FIXTURES.parent / "registry" / "local-schemes.toml").read_text(encoding="utf-8"))["schemes"]
-    assert set(shared) == {"openalex.topic", "figshare", "europepmc"}
+    assert set(shared) == {"openalex.topic", "figshare", "europepmc", "qudt.unit"}
     for prefix, body in shared.items():
         scheme = registry.scheme(prefix)
         assert (scheme.name, scheme.pattern, scheme.uri_format) == (body["name"], body["pattern"], body["uri_format"])
         assert scheme.issued_by is None and scheme.synonyms == () and scheme.refused is None
         assert registry.is_local(prefix) and not registry.is_upstream(prefix)
+
+
+def test_ucum_scheme_declares_its_grammar(registry):
+    scheme = registry.scheme("ucum")
+    assert scheme.grammar == Grammar("ucum", 1) and scheme.pattern is None
+    assert scheme.matches("km/s") and not scheme.matches("m s")
+    assert registry.scheme("hgnc").grammar is None
+
+
+def test_grammar_survives_with_local(registry):
+    reg = registry.with_local([LocalScheme("lit.x", "x", "^[0-9]+$", None, "test", "lit")])
+    assert reg.scheme("ucum").grammar == Grammar("ucum", 1)
+
+
+def test_grammar_is_frozen_data():
+    with pytest.raises(AttributeError):
+        Grammar("ucum", 1).revision = 2  # type: ignore[misc]

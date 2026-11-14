@@ -18,3 +18,9 @@ name = "Europe PMC record"
 pattern = '^[A-Z]+/[A-Za-z0-9][A-Za-z0-9._\-]*$'
 uri_format = "https://europepmc.org/article/$1"
 why = "Provider source/id identity for round-trip Europe PMC lookup; the pinned Bioregistry snapshot has per-source schemes but no scheme for this pair"
+
+[schemes."qudt.unit"]
+name = "QUDT VOCAB Units of Measure"
+pattern = '^[A-Za-z0-9][A-Za-z0-9_\-]*$'
+uri_format = "http://qudt.org/vocab/unit/$1"
+why = "Bridge: Bioregistry added qudt.unit after the pinned 0.15.3 snapshot (seen upstream 2026-11-14, with this name and uri_format and no pattern). The refresh (refs-92774d) removes this entry. The pattern matches all 2,940 unit names of QUDT v3.5.3"

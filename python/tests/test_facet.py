@@ -110,3 +110,10 @@ def test_an_unquoted_date_shaped_release_read_from_stored_yaml_is_refused():
     with pytest.raises(FacetError) as e:
         INVARIANT(stored)
     assert "topic:t" in str(e.value) and FACET in str(e.value)
+
+
+def test_a_ucum_entry_is_checked_by_its_syntax_through_parse():
+    INVARIANT(node({FACET: {"entries": [{"id": "ucum:km/s"}]}}))
+    with pytest.raises(FacetError) as e:
+        INVARIANT(node({FACET: {"entries": [{"id": "ucum:m s"}]}}))
+    assert "topic:t" in str(e.value) and FACET in str(e.value)

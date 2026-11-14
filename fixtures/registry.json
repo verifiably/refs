@@ -1,6 +1,6 @@
 {
   "version": "0.15.3",
-  "fingerprint": "79131117562370cb1a8f80aa71b3e952c496c00492e961dbcfebb799f2efcb09",
+  "fingerprint": "3aab9f1cae566545dd0f9b1bdab82b2fdbfd5aede77977ef2cd21c1d0963f01a",
   "lookups": [
     ["geo", "geo"],
     ["GEO", "geo"],
@@ -19,6 +19,8 @@
     ["FIGSHARE", "figshare"],
     ["europepmc", "europepmc"],
     ["EUROPEPMC", "europepmc"],
+    ["qudt.unit", "qudt.unit"],
+    ["QUDT.Unit", "qudt.unit"],
     ["nope", null],
     ["", null],
     [" geo", null]

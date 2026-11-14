@@ -1,0 +1,8 @@
+# Named grammars: a prefix whose local ids are checked by a grammar refs implements in code
+# instead of a pattern (docs/STANDARD.md section 8.6). One table per canonical prefix, with the
+# keys `grammar`, `revision` and `why`, all required.
+
+[grammars.ucum]
+grammar = "ucum"
+revision = 1
+why = "A UCUM code is an expression, not a regular language; Bioregistry gives ucum no pattern"
