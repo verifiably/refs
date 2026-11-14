@@ -117,4 +117,10 @@ describe("reference unit tests", () => {
     expect([e.kind, e.position]).toEqual(["unknown_unit", 5]);
     checkReference("ucum:km/s", "t1", REG, vocabularies, tables);
   });
+
+  test("a forbidden release says to declare the vocabulary", () => {
+    const e = refusal(() => checkReference("ucum:km/s", "t1", REG, CONTEXTS.undeclared, collection(["t1"])));
+    expect(e.kind).toBe("release_forbidden");
+    expect(e.detail).toMatch(/declare it/);
+  });
 });

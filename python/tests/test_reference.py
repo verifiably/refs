@@ -89,3 +89,9 @@ def test_collections_do_not_follow_later_changes_to_what_built_them():
         check_reference("ucum:zz", "t1", REG, vocabularies, tables)
     assert (e.value.kind, e.value.position) == ("unknown_unit", 5)
     check_reference("ucum:km/s", "t1", REG, vocabularies, tables)
+
+
+def test_a_forbidden_release_says_to_declare_the_vocabulary():
+    with pytest.raises(RefsError) as e:
+        check_reference("ucum:km/s", "t1", REG, CONTEXTS["undeclared"], collection(["t1"]))
+    assert e.value.kind == "release_forbidden" and "declare it" in e.value.detail

@@ -17,7 +17,10 @@ export function checkRelease(
   const vocabulary = vocabularies.get(curie.prefix);
   if (vocabulary === undefined) {
     if (release !== null)
-      throw new RefsError("release_forbidden", `${curie.prefix} declares no vocabulary, so it takes no release`);
+      throw new RefsError(
+        "release_forbidden",
+        `${curie.prefix} is not a declared vocabulary: declare it to pin a release, or drop the release`,
+      );
   } else if (release === null) {
     throw new RefsError("release_required", `${curie.prefix} is a vocabulary, so a release is required`);
   } else if (!releases(vocabulary).has(release)) {
