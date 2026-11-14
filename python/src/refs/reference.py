@@ -20,7 +20,10 @@ def check_release(curie: Curie, release: str | None, vocabularies: Mapping[str, 
     vocabulary = vocabularies.get(curie.prefix)
     if vocabulary is None:
         if release is not None:
-            raise RefsError("release_forbidden", f"{curie.prefix} is not a declared vocabulary: declare it to pin a release, or drop the release")
+            raise RefsError(
+                "release_forbidden",
+                f"{curie.prefix} is not a declared vocabulary: declare it to pin a release, or drop the release",
+            )
     elif release is None:
         raise RefsError("release_required", f"{curie.prefix} is a vocabulary, so a release is required")
     elif release not in vocabulary.releases:
