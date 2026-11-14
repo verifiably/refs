@@ -1,0 +1,332 @@
+{
+ "tables": [
+  "t1",
+  "t2"
+ ],
+ "contexts": {
+  "two_releases": {
+   "vocabularies": {
+    "ucum": {
+     "issuer": "external",
+     "release": "t1",
+     "accepted": [
+      "t2"
+     ]
+    }
+   }
+  },
+  "declared": {
+   "vocabularies": {
+    "ucum": {
+     "issuer": "external",
+     "release": "t1",
+     "accepted": [
+      "t0"
+     ]
+    },
+    "hgnc.symbol": {
+     "issuer": "external",
+     "release": "2026-07-01"
+    }
+   }
+  },
+  "undeclared": {
+   "vocabularies": {
+    "hgnc.symbol": {
+     "issuer": "external",
+     "release": "2026-07-01"
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "text": "ucum:km/s",
+   "release": "t1",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "canonical": "ucum:km/s"
+  },
+  {
+   "text": "UCUM:km/s",
+   "release": "t1",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "canonical": "ucum:km/s"
+  },
+  {
+   "text": "ucum:hz",
+   "release": "t1",
+   "context": "declared",
+   "tables": null,
+   "canonical": "ucum:hz"
+  },
+  {
+   "text": "ucum:hz",
+   "release": "t1",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "error": "unknown_unit",
+   "position": 5
+  },
+  {
+   "text": "ucum:m/hr",
+   "release": "t1",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "error": "unknown_unit",
+   "position": 7
+  },
+  {
+   "text": "ucum:m s",
+   "release": null,
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "error": "malformed",
+   "position": 6
+  },
+  {
+   "text": "ucum:km/s",
+   "release": null,
+   "context": "declared",
+   "tables": null,
+   "error": "release_required"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": "t9",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "error": "unknown_release"
+  },
+  {
+   "text": "ucum:hz",
+   "release": "t9",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "error": "unknown_release"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": "",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "error": "unknown_release"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": "t0",
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "error": "no_table"
+  },
+  {
+   "text": "ucum:hz",
+   "release": "t0",
+   "context": "declared",
+   "tables": null,
+   "canonical": "ucum:hz"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": "t1",
+   "context": "declared",
+   "tables": [],
+   "error": "no_table"
+  },
+  {
+   "text": "hgnc.symbol:KIF14",
+   "release": "2026-07-01",
+   "context": "declared",
+   "tables": [],
+   "canonical": "hgnc.symbol:KIF14"
+  },
+  {
+   "text": "hgnc.symbol:KIF14",
+   "release": null,
+   "context": "declared",
+   "tables": null,
+   "error": "release_required"
+  },
+  {
+   "text": "HGNC.SYMBOL:KIF14",
+   "release": "2026-07-01",
+   "context": "declared",
+   "tables": null,
+   "canonical": "hgnc.symbol:KIF14"
+  },
+  {
+   "text": "mesh:D009101",
+   "release": null,
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "canonical": "mesh:D009101"
+  },
+  {
+   "text": "mesh:D009101",
+   "release": "x",
+   "context": "declared",
+   "tables": null,
+   "error": "release_forbidden"
+  },
+  {
+   "text": "qudt.unit:M-PER-SEC",
+   "release": null,
+   "context": "declared",
+   "tables": [
+    "t1"
+   ],
+   "canonical": "qudt.unit:M-PER-SEC"
+  },
+  {
+   "text": "qudt.unit:M PER SEC",
+   "release": null,
+   "context": "declared",
+   "tables": null,
+   "error": "malformed"
+  },
+  {
+   "text": "nope:1",
+   "release": null,
+   "context": "declared",
+   "tables": null,
+   "error": "unknown_prefix"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": null,
+   "context": "undeclared",
+   "tables": null,
+   "canonical": "ucum:km/s"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": null,
+   "context": "undeclared",
+   "tables": [
+    "t1"
+   ],
+   "error": "release_required"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": "t1",
+   "context": "undeclared",
+   "tables": [
+    "t1"
+   ],
+   "error": "release_forbidden"
+  },
+  {
+   "text": "ucum:km/s",
+   "release": "t1",
+   "context": "undeclared",
+   "tables": null,
+   "error": "release_forbidden"
+  },
+  {
+   "text": "ucum:m",
+   "release": "t1",
+   "context": "two_releases",
+   "tables": [
+    "t1",
+    "t2"
+   ],
+   "canonical": "ucum:m"
+  },
+  {
+   "text": "ucum:m",
+   "release": "t2",
+   "context": "two_releases",
+   "tables": [
+    "t1",
+    "t2"
+   ],
+   "error": "unknown_unit",
+   "position": 5
+  },
+  {
+   "text": "ucum:x",
+   "release": "t2",
+   "context": "two_releases",
+   "tables": [
+    "t1",
+    "t2"
+   ],
+   "canonical": "ucum:x"
+  },
+  {
+   "text": "ucum:x",
+   "release": "t1",
+   "context": "two_releases",
+   "tables": [
+    "t1",
+    "t2"
+   ],
+   "error": "unknown_unit",
+   "position": 5
+  },
+  {
+   "text": "ucum:m",
+   "release": "t1",
+   "context": "two_releases",
+   "tables": [
+    "t2",
+    "t1"
+   ],
+   "canonical": "ucum:m"
+  },
+  {
+   "text": "ucum:m",
+   "release": "t2",
+   "context": "two_releases",
+   "tables": [
+    "t2",
+    "t1"
+   ],
+   "error": "unknown_unit",
+   "position": 5
+  },
+  {
+   "text": "ucum:x",
+   "release": "t2",
+   "context": "two_releases",
+   "tables": [
+    "t2",
+    "t1"
+   ],
+   "canonical": "ucum:x"
+  },
+  {
+   "text": "ucum:x",
+   "release": "t1",
+   "context": "two_releases",
+   "tables": [
+    "t2",
+    "t1"
+   ],
+   "error": "unknown_unit",
+   "position": 5
+  }
+ ]
+}

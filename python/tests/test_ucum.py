@@ -189,8 +189,19 @@ def test_essence_follows_ismetric(tmp_path):
         b"\x00\x01 not xml",
         "",
     ],
-    ids=["doctype", "root-name", "namespace", "no-version", "other-child", "no-code", "bad-ismetric",
-         "no-ismetric", "duplicate-code", "not-xml", "empty"],
+    ids=[
+        "doctype",
+        "root-name",
+        "namespace",
+        "no-version",
+        "other-child",
+        "no-code",
+        "bad-ismetric",
+        "no-ismetric",
+        "duplicate-code",
+        "not-xml",
+        "empty",
+    ],
 )
 def test_essence_refusals(tmp_path, text):
     with pytest.raises(RefsError) as e:

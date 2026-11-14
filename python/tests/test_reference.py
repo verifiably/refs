@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+import refs
+from refs import RefsError, Registry, UcumTables, parse_ucum_table
+from refs.ids import parse
+from refs.reference import check_reference, check_release
+from refs.vocab import parse_vocabularies
+
+FIXTURES = Path(__file__).parents[2] / "fixtures"
+DOC = json.loads((FIXTURES / "reference.json").read_text(encoding="utf-8"))
+UCUM = json.loads((FIXTURES / "ucum.json").read_text(encoding="utf-8"))
+REG = Registry.default()
+CONTEXTS = {name: parse_vocabularies(body["vocabularies"], REG) for name, body in DOC["contexts"].items()}
+TABLES = {name: parse_ucum_table(UCUM["tables"][name]) for name in DOC["tables"]}
+POSITIONLESS = {"release_forbidden", "release_required", "unknown_release", "no_table"}
+
+
+def collection(names):
+    return None if names is None else UcumTables([TABLES[name] for name in names])
+
+
+@pytest.mark.parametrize("case", DOC["cases"], ids=lambda c: f"{c['text']}|{c['release']}|{c['context']}|{c['tables']}")
+def test_reference_oracle(case):
+    vocabularies = CONTEXTS[case["context"]]
+    tables = collection(case["tables"])
+    if "canonical" in case:
+        assert str(check_reference(case["text"], case["release"], REG, vocabularies, tables)) == case["canonical"]
+        return
+    with pytest.raises(RefsError) as e:
+        check_reference(case["text"], case["release"], REG, vocabularies, tables)
+    assert e.value.kind == case["error"]
+    if "position" in case:
+        assert e.value.position == case["position"]
+    elif case["error"] in POSITIONLESS:
+        assert e.value.position is None
+
+
+@pytest.mark.parametrize("row", UCUM["resolution"], ids=lambda r: repr(r["code"]))
+def test_resolution_oracle(row):
+    table = TABLES[row["table"]]
+    vocabularies = parse_vocabularies({"ucum": {"issuer": "external", "release": table.version}}, REG)
+    tables = UcumTables([table])
+    text = "ucum:" + row["code"]
+    if row["verdict"] == "ok":
+        assert str(check_reference(text, table.version, REG, vocabularies, tables)) == text
+        return
+    with pytest.raises(RefsError) as e:
+        check_reference(text, table.version, REG, vocabularies, tables)
+    assert (e.value.kind, e.value.position) == (row["verdict"], row["position"])
+
+
+def test_check_release_alone():
+    vocabularies = CONTEXTS["declared"]
+    check_release(parse("ucum:m", REG), "t0", vocabularies)
+    with pytest.raises(RefsError) as e:
+        check_release(parse("ucum:m", REG), None, vocabularies)
+    assert (e.value.kind, e.value.position) == ("release_required", None)
+
+
+def test_undeclared_ucum_with_tables_says_to_declare_the_vocabulary():
+    with pytest.raises(RefsError) as e:
+        check_reference("ucum:m", None, REG, CONTEXTS["undeclared"], collection(["t1"]))
+    assert e.value.kind == "release_required" and "declare" in e.value.detail
+
+
+def test_the_resolution_function_is_not_exported():
+    assert not [name for name in dir(refs) if "resolve" in name.lower()]
+    assert not [name for name in refs.__all__ if "resolve" in name.lower()]
+
+
+def test_collections_do_not_follow_later_changes_to_what_built_them():
+    document = copy.deepcopy(UCUM["tables"]["t1"])
+    table = parse_ucum_table(document)
+    sequence = [table]
+    tables = UcumTables(sequence)
+    document["atoms"]["zz"] = False
+    for name in ("prefixes", "atoms", "metric"):
+        with pytest.raises(AttributeError):
+            getattr(table, name).add("zz")
+    sequence[:] = [parse_ucum_table({**UCUM["tables"]["t1"], "atoms": {**UCUM["tables"]["t1"]["atoms"], "zz": False}})]
+    vocabularies = CONTEXTS["declared"]
+    with pytest.raises(RefsError) as e:
+        check_reference("ucum:zz", "t1", REG, vocabularies, tables)
+    assert (e.value.kind, e.value.position) == ("unknown_unit", 5)
+    check_reference("ucum:km/s", "t1", REG, vocabularies, tables)

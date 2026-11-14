@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from refs.errors import RefsError
 from refs.ids import parse
+from refs.reference import check_release
 from refs.registry import Registry
 from refs.vocab import Vocabulary
 
@@ -72,17 +73,10 @@ def _first_violation(
             return f"{entry.id!r}: {error}"
         if str(curie) != entry.id:
             return f"{entry.id!r} is not canonical, write {str(curie)!r}"
-        vocabulary = vocabularies.get(curie.prefix)
-        if vocabulary is None:
-            if entry.release is not None:
-                return f"{entry.id!r}: {curie.prefix} declares no vocabulary, so it takes no release"
-        elif entry.release is None:
-            return f"{entry.id!r}: {curie.prefix} is a vocabulary, so a release is required"
-        elif entry.release not in vocabulary.releases:
-            return (
-                f"{entry.id!r}: release {entry.release!r} is not the current release "
-                f"{vocabulary.release!r} or one of {list(vocabulary.accepted)}"
-            )
+        try:
+            check_release(curie, entry.release, vocabularies)
+        except RefsError as error:
+            return f"{entry.id!r}: {error.detail}"
         key = _sort_key(entry.id, entry.release)
         if previous is not None and key <= previous:
             kind = "repeats" if key == previous else "is out of order after"

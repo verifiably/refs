@@ -155,3 +155,10 @@ describe("a ucum entry", () => {
     expect(message).toContain(FACET);
   });
 });
+
+describe("facet order", () => {
+  test("canonical text is reported before a wrong release", () => {
+    const n = node({ [FACET]: { entries: [{ id: "HGNC.SYMBOL:KIF14", release: "1999-01-01" }] } });
+    expect(() => INVARIANT(n)).toThrow(/not canonical/);
+  });
+});

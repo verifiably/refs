@@ -8,6 +8,7 @@ export {
   Registry,
   type RegistryDocument,
 } from "./registry.js";
+export { checkReference, checkRelease } from "./reference.js";
 export { UcumTable, UcumTables, checkUcum, parseUcumTable } from "./ucum.js";
 export { type Vocabulary, parseVocabularies, releases } from "./vocab.js";
 export { type About, type AboutEntry, FACET, aboutFacet, buildAbout } from "./facet.js";

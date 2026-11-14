@@ -313,3 +313,22 @@ def load_ucum_essence(path: Path) -> UcumTable:
     except expat.ExpatError as error:
         raise _refuse_table(f"not an XML document: {error}") from error
     return parse_ucum_table({"version": state["version"], "prefixes": prefixes, "atoms": atoms})
+
+
+def _resolve_units(code: str, table: UcumTable) -> None:
+    """Raise `unknown_unit` at the first symbol of `code` that `table` does not resolve (section 8.5).
+
+    Internal: only the reference check calls it, so a table is never applied without its release.
+    A symbol resolves as an atom, or as a prefix immediately followed by a metric atom. `code` has
+    already passed the syntax check; positions index `code`.
+    """
+
+    def on_symbol(symbol: str, start: int) -> None:
+        if symbol in table.atoms:
+            return
+        for prefix in table.prefixes:
+            if symbol.startswith(prefix) and symbol[len(prefix) :] in table.metric:
+                return
+        raise RefsError("unknown_unit", f"{symbol!r} is not a unit of table {table.version!r}", start)
+
+    _walk(code, on_symbol)

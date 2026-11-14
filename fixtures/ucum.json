@@ -1110,5 +1110,211 @@
    ],
    "note": "two tables of one version whose atoms differ"
   }
+ ],
+ "resolution": [
+  {
+   "code": "km/s",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "mmol/L",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "m[Hg]",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "mm[Hg]",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "[in_i]",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "dam",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "dm",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "Hz",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "kHz",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "10*3/L",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "s-1",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "m2.s-2",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "{RBC}",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "10*6.{cells}/L",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "%",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "2.m",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "mCel",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "mm",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "km2",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "h",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "min",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "'",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "kcal_[15]",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "123",
+   "table": "t1",
+   "verdict": "ok"
+  },
+  {
+   "code": "hz",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "kh",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "k[in_i]",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "cd",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "k",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "kkm",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "kmin",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "sec",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "m/hr",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 7
+  },
+  {
+   "code": "m.xyz",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 7
+  },
+  {
+   "code": "m/(s.Hzz)",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 10
+  },
+  {
+   "code": "toString",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "constructor",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  },
+  {
+   "code": "__proto__",
+   "table": "t1",
+   "verdict": "unknown_unit",
+   "position": 5
+  }
  ]
 }

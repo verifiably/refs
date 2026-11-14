@@ -117,3 +117,9 @@ def test_a_ucum_entry_is_checked_by_its_syntax_through_parse():
     with pytest.raises(FacetError) as e:
         INVARIANT(node({FACET: {"entries": [{"id": "ucum:m s"}]}}))
     assert "topic:t" in str(e.value) and FACET in str(e.value)
+
+
+def test_canonical_text_is_reported_before_a_wrong_release():
+    n = node({FACET: {"entries": [{"id": "HGNC.SYMBOL:KIF14", "release": "1999-01-01"}]}})
+    with pytest.raises(FacetError, match="not canonical"):
+        INVARIANT(n)

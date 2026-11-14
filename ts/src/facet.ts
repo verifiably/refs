@@ -5,10 +5,11 @@
 import { FacetError, type Invariant } from "@verifiably/nodes";
 import { z } from "zod";
 import { RefsError } from "./errors.js";
-import { parseCurie } from "./ids.js";
+import { type Curie, parseCurie } from "./ids.js";
 import { compareCodePoints } from "./order.js";
+import { checkRelease } from "./reference.js";
 import type { Registry } from "./registry.js";
-import { type Vocabulary, releases } from "./vocab.js";
+import type { Vocabulary } from "./vocab.js";
 
 export const FACET = "refs/about";
 
@@ -51,24 +52,22 @@ function firstViolation(
   if (entries.length === 0) return "entries must not be empty";
   let previous: AboutEntry | undefined;
   for (const entry of entries) {
-    let canonical: string;
+    let curie: Curie;
     try {
-      canonical = String(parseCurie(entry.id, registry));
+      curie = parseCurie(entry.id, registry);
     } catch (error) {
       if (error instanceof RefsError) return `${JSON.stringify(entry.id)}: ${error.message}`;
       throw error;
     }
+    const canonical = String(curie);
     if (canonical !== entry.id)
       return `${JSON.stringify(entry.id)} is not canonical, write ${JSON.stringify(canonical)}`;
-    const prefix = canonical.slice(0, canonical.indexOf(":"));
-    const vocabulary = vocabularies.get(prefix);
     const shown = JSON.stringify(entry.id);
-    if (vocabulary === undefined) {
-      if (entry.release !== undefined) return `${shown}: ${prefix} declares no vocabulary, so it takes no release`;
-    } else if (entry.release === undefined) {
-      return `${shown}: ${prefix} is a vocabulary, so a release is required`;
-    } else if (!releases(vocabulary).has(entry.release)) {
-      return `${shown}: release ${JSON.stringify(entry.release)} is not the current release ${JSON.stringify(vocabulary.release)} or one of ${JSON.stringify(vocabulary.accepted)}`;
+    try {
+      checkRelease(curie, entry.release ?? null, vocabularies);
+    } catch (error) {
+      if (error instanceof RefsError) return `${shown}: ${error.detail}`;
+      throw error;
     }
     if (previous !== undefined) {
       const order = compareKeys(entry, previous);

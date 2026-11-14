@@ -142,8 +142,8 @@ interface TableSets {
   readonly metric: ReadonlySet<string>;
 }
 
-// The sets of each table, held here so no property or method exposes them. Task 4's
-// resolution function in this module reads it.
+// The sets of each table, held here so no property or method exposes them. `resolveUnits`
+// in this module reads it without copying.
 const TABLE_SETS = new WeakMap<UcumTable, TableSets>();
 let constructing = false;
 let buildTable: (version: string, sets: TableSets) => UcumTable;
@@ -246,4 +246,25 @@ export function parseUcumTable(document: unknown): UcumTable {
     if (isMetric) metric.add(code);
   }
   return buildTable(version, { prefixes, atoms, metric });
+}
+
+/** Raise `unknown_unit` at the first symbol of `code` that `table` does not resolve (section 8.5).
+ *
+ * Internal: exported for `reference.ts` only and not re-exported from the package root, so a table
+ * is never applied without its release. A symbol resolves as an atom, or as a prefix immediately
+ * followed by a metric atom. `code` has already passed the syntax check; positions index `code`. */
+export function resolveUnits(code: string, table: UcumTable): void {
+  const sets = TABLE_SETS.get(table);
+  if (sets === undefined) throw new TypeError("resolveUnits takes a UcumTable");
+  walk(code, (symbol, start) => {
+    if (sets.atoms.has(symbol)) return;
+    for (const prefix of sets.prefixes) {
+      if (symbol.startsWith(prefix) && sets.metric.has(symbol.slice(prefix.length))) return;
+    }
+    throw new RefsError(
+      "unknown_unit",
+      `${JSON.stringify(symbol)} is not a unit of table ${JSON.stringify(table.version)}`,
+      start,
+    );
+  });
 }

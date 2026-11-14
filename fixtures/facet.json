@@ -176,6 +176,11 @@
       ]},
       "verdict": "refused",
       "reason": "U+1D7D9 sorts after U+FF21 by code point, though a UTF-16 sort puts it first"
+    },
+    {
+      "name": "a non-canonical id whose release is also wrong",
+      "payload": {"entries": [{"id": "HGNC.SYMBOL:KIF14", "release": "1999-01-01"}]},
+      "verdict": "refused"
     }
   ]
 }

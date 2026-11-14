@@ -66,8 +66,7 @@ describe("ucum syntax unit tests", () => {
 const T1 = parseUcumTable(DOC.tables.t1);
 
 function same(a: UcumTable, b: UcumTable): boolean {
-  const eq = (x: ReadonlySet<string>, y: ReadonlySet<string>) =>
-    x.size === y.size && [...x].every((v) => y.has(v));
+  const eq = (x: ReadonlySet<string>, y: ReadonlySet<string>) => x.size === y.size && [...x].every((v) => y.has(v));
   return a.version === b.version && eq(a.prefixes, b.prefixes) && eq(a.atoms, b.atoms) && eq(a.metric, b.metric);
 }
 
@@ -139,11 +138,15 @@ describe("ucum tables unit tests", () => {
   });
 
   test("a table exposes no resolution operation", () => {
-    const names = new Set([...Object.getOwnPropertyNames(T1), ...Object.getOwnPropertyNames(Object.getPrototypeOf(T1))]);
+    const names = new Set([
+      ...Object.getOwnPropertyNames(T1),
+      ...Object.getOwnPropertyNames(Object.getPrototypeOf(T1)),
+    ]);
     names.delete("constructor");
     expect([...names].sort()).toEqual(["atoms", "metric", "prefixes", "version"]);
     expect(Object.keys(root).filter((n) => n.toLowerCase().includes("resolve"))).toEqual([]);
-    expect(Object.keys(ucum).filter((n) => n.toLowerCase().includes("resolve"))).toEqual([]);
+    // The one internal resolution function, exported for reference.ts and absent from the root above.
+    expect(Object.keys(ucum).filter((n) => n.toLowerCase().includes("resolve"))).toEqual(["resolveUnits"]);
   });
 
   test("a table cannot be constructed directly", () => {
