@@ -588,5 +588,527 @@
    "position": 1,
    "note": "an astral character after a unit"
   }
+ ],
+ "tables": {
+  "t1": {
+   "version": "t1",
+   "prefixes": [
+    "k",
+    "m",
+    "c",
+    "da",
+    "d"
+   ],
+   "atoms": {
+    "m": true,
+    "s": true,
+    "g": true,
+    "Hz": true,
+    "h": false,
+    "d": false,
+    "min": false,
+    "[in_i]": false,
+    "m[Hg]": true,
+    "10*": false,
+    "%": false,
+    "'": false,
+    "cal_[15]": true,
+    "Cel": true,
+    "mol": true,
+    "L": true
+   }
+  },
+  "t2": {
+   "version": "t2",
+   "prefixes": [],
+   "atoms": {
+    "x": false
+   }
+  }
+ },
+ "tables_refused": [
+  {
+   "document": [],
+   "note": "the document is an array"
+  },
+  {
+   "document": "t1",
+   "note": "the document is a string"
+  },
+  {
+   "document": 7,
+   "note": "the document is a number"
+  },
+  {
+   "document": true,
+   "note": "the document is a boolean"
+  },
+  {
+   "document": null,
+   "note": "the document is null"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "x": false
+    },
+    "notes": ""
+   },
+   "note": "an unknown key"
+  },
+  {
+   "document": {
+    "prefixes": [],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "missing version"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "missing prefixes"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": []
+   },
+   "note": "missing atoms"
+  },
+  {
+   "document": {
+    "version": "",
+    "prefixes": [],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "an empty version"
+  },
+  {
+   "document": {
+    "version": 7,
+    "prefixes": [],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a number version"
+  },
+  {
+   "document": {
+    "version": null,
+    "prefixes": [],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a null version"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": "km",
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "prefixes is a string, not read character by character"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": {
+     "k": true
+    },
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "prefixes is an object"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     7
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "prefixes is a non-string prefix"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "k",
+     "k"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "prefixes is a repeated prefix"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": []
+   },
+   "note": "atoms is an array"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": "x"
+   },
+   "note": "atoms is a string"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {}
+   },
+   "note": "atoms is empty"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "x": 1
+    }
+   },
+   "note": "atoms is a number value"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "x": "yes"
+    }
+   },
+   "note": "atoms is a string value"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "x": null
+    }
+   },
+   "note": "atoms is a null value"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     ""
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is empty"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "": false
+    }
+   },
+   "note": "an atom code that is empty"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "7"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is all digits"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "7": false
+    }
+   },
+   "note": "an atom code that is all digits"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "a7"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is a trailing digit"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "a7": false
+    }
+   },
+   "note": "an atom code that is a trailing digit"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "a.b"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is a dot"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "a.b": false
+    }
+   },
+   "note": "an atom code that is a dot"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "a b"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is a space"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "a b": false
+    }
+   },
+   "note": "an atom code that is a space"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "["
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is an unclosed bracket"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "[": false
+    }
+   },
+   "note": "an atom code that is an unclosed bracket"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "[]"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is an empty bracket group"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "[]": false
+    }
+   },
+   "note": "an atom code that is an empty bracket group"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "a[b"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is an unclosed bracket after a letter"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "a[b": false
+    }
+   },
+   "note": "an atom code that is an unclosed bracket after a letter"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "{a}"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is an annotation"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "{a}": false
+    }
+   },
+   "note": "an atom code that is an annotation"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [
+     "é"
+    ],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "a prefix code that is a non-ASCII letter"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "é": false
+    }
+   },
+   "note": "an atom code that is a non-ASCII letter"
+  }
+ ],
+ "tables_accepted": [
+  {
+   "document": {
+    "version": "t1",
+    "prefixes": [
+     "k",
+     "m",
+     "c",
+     "da",
+     "d"
+    ],
+    "atoms": {
+     "m": true,
+     "s": true,
+     "g": true,
+     "Hz": true,
+     "h": false,
+     "d": false,
+     "min": false,
+     "[in_i]": false,
+     "m[Hg]": true,
+     "10*": false,
+     "%": false,
+     "'": false,
+     "cal_[15]": true,
+     "Cel": true,
+     "mol": true,
+     "L": true
+    }
+   },
+   "note": "table t1"
+  },
+  {
+   "document": {
+    "version": "t2",
+    "prefixes": [],
+    "atoms": {
+     "x": false
+    }
+   },
+   "note": "table t2"
+  },
+  {
+   "document": {
+    "version": "p",
+    "prefixes": [],
+    "atoms": {
+     "__proto__": false,
+     "constructor": true
+    }
+   },
+   "note": "prototype names are ordinary codes"
+  }
+ ],
+ "collections_refused": [
+  {
+   "tables": [
+    "t1",
+    "t1"
+   ],
+   "note": "the same table twice"
+  },
+  {
+   "tables": [
+    "t1",
+    {
+     "version": "t1",
+     "prefixes": [],
+     "atoms": {
+      "zz": false
+     }
+    }
+   ],
+   "note": "two tables of one version whose atoms differ"
+  }
  ]
 }

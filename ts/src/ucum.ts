@@ -1,6 +1,6 @@
 /** The UCUM grammar's table-free syntax check (docs/STANDARD.md section 8).
  *
- * Imports nothing from nodes. `walk` is the one reader of a code; `checkUcum` is its
+ * Imports nothing from nodes. Section 8.4 tables live here too. `walk` is the one reader of a code; `checkUcum` is its
  * syntax-only use, and resolution against a table reuses it through the symbol callback. */
 import { RefsError } from "./errors.js";
 
@@ -128,4 +128,122 @@ export function walk(code: string, onSymbol?: SymbolCallback): void {
 /** Refuse `code` with a `malformed` RefsError and position unless it is UCUM syntax. */
 export function checkUcum(code: string): void {
   walk(code);
+}
+
+// --- Tables (docs/STANDARD.md section 8.4) ---
+
+function refuseTable(detail: string): RefsError {
+  return new RefsError("invalid_table", detail);
+}
+
+interface TableSets {
+  readonly prefixes: ReadonlySet<string>;
+  readonly atoms: ReadonlySet<string>;
+  readonly metric: ReadonlySet<string>;
+}
+
+// The sets of each table, held here so no property or method exposes them. Task 4's
+// resolution function in this module reads it.
+const TABLE_SETS = new WeakMap<UcumTable, TableSets>();
+let constructing = false;
+let buildTable: (version: string, sets: TableSets) => UcumTable;
+
+/** The release a table speaks for and its codes. Built only by `parseUcumTable`; each getter
+ * returns a fresh copy, so nothing a caller does changes the table. */
+export class UcumTable {
+  readonly version: string;
+
+  private constructor(version: string, sets: TableSets) {
+    if (!constructing) throw new TypeError("a UcumTable is built by parseUcumTable only");
+    this.version = version;
+    TABLE_SETS.set(this, sets);
+    Object.freeze(this);
+  }
+
+  static {
+    buildTable = (version, sets) => {
+      constructing = true;
+      try {
+        return new UcumTable(version, sets);
+      } finally {
+        constructing = false;
+      }
+    };
+  }
+
+  get prefixes(): ReadonlySet<string> {
+    return new Set(TABLE_SETS.get(this)?.prefixes);
+  }
+
+  get atoms(): ReadonlySet<string> {
+    return new Set(TABLE_SETS.get(this)?.atoms);
+  }
+
+  get metric(): ReadonlySet<string> {
+    return new Set(TABLE_SETS.get(this)?.metric);
+  }
+}
+
+/** A table collection: at most one table per version, immutable once built. */
+export class UcumTables {
+  readonly #tables = new Map<string, UcumTable>();
+
+  constructor(tables: Iterable<UcumTable>) {
+    for (const table of tables) {
+      if (!TABLE_SETS.has(table)) throw refuseTable("a collection holds UcumTable values only");
+      if (this.#tables.has(table.version)) throw refuseTable(`version ${JSON.stringify(table.version)} appears twice`);
+      this.#tables.set(table.version, table);
+    }
+    Object.freeze(this);
+  }
+
+  get(version: string): UcumTable | undefined {
+    return this.#tables.get(version);
+  }
+}
+
+function checkCode(code: string, what: string): void {
+  const bad = refuseTable(`${what} ${JSON.stringify(code)} is not a unit code`);
+  let run: { end: number; digitsFrom: number };
+  try {
+    run = readRun(code, 0);
+  } catch {
+    throw bad;
+  }
+  if (code.length === 0 || run.end !== code.length || run.digitsFrom !== run.end) throw bad;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Build a table from a plain document, or raise `invalid_table` (docs/STANDARD.md section 8.4). */
+export function parseUcumTable(document: unknown): UcumTable {
+  if (!isObject(document)) throw refuseTable("the table document must be an object");
+  const keys = Object.keys(document).sort();
+  if (keys.length !== 3 || keys[0] !== "atoms" || keys[1] !== "prefixes" || keys[2] !== "version") {
+    throw refuseTable("the table document needs exactly the keys version, prefixes and atoms");
+  }
+  const { version, prefixes: rawPrefixes, atoms: rawAtoms } = document;
+  if (typeof version !== "string" || version === "") throw refuseTable("version must be a non-empty string");
+  if (!Array.isArray(rawPrefixes)) throw refuseTable("prefixes must be an array");
+  if (!isObject(rawAtoms)) throw refuseTable("atoms must be an object");
+  const entries = Object.entries(rawAtoms);
+  if (entries.length === 0) throw refuseTable("atoms must be non-empty");
+  const prefixes = new Set<string>();
+  for (const prefix of rawPrefixes as unknown[]) {
+    if (typeof prefix !== "string") throw refuseTable("a prefix must be a string");
+    checkCode(prefix, "prefix");
+    if (prefixes.has(prefix)) throw refuseTable(`prefix ${JSON.stringify(prefix)} repeats`);
+    prefixes.add(prefix);
+  }
+  const atoms = new Set<string>();
+  const metric = new Set<string>();
+  for (const [code, isMetric] of entries) {
+    if (typeof isMetric !== "boolean") throw refuseTable(`atom ${JSON.stringify(code)} must map to a boolean`);
+    checkCode(code, "atom");
+    atoms.add(code);
+    if (isMetric) metric.add(code);
+  }
+  return buildTable(version, { prefixes, atoms, metric });
 }
