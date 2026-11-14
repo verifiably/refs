@@ -160,6 +160,20 @@ describe("ucum tables unit tests", () => {
     expect(tables.get("t1")).toBe(T1);
   });
 
+  test("a collection cannot be changed after it is built", () => {
+    const tables = new UcumTables([T1]);
+    const other = parseUcumTable(DOC.tables.t2);
+    expect(Object.isFrozen(tables)).toBe(true);
+    expect(() => {
+      (tables as { get: unknown }).get = () => other;
+    }).toThrow(TypeError);
+    expect(() => {
+      (tables as unknown as { extra: unknown }).extra = 1;
+    }).toThrow(TypeError);
+    expect(tables.get("t1")).toBe(T1);
+    expect(tables.get("t2")).toBeUndefined();
+  });
+
   test("a collection refuses a non-table", () => {
     const e = refusal(() => new UcumTables([DOC.tables.t1 as UcumTable]));
     expect(e.kind).toBe("invalid_table");

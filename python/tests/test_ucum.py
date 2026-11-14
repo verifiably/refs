@@ -201,3 +201,17 @@ def test_essence_refusals(tmp_path, text):
 def test_essence_unreadable_file_raises_oserror(tmp_path):
     with pytest.raises(OSError):
         load_ucum_essence(tmp_path / "missing.xml")
+
+
+def test_a_collection_cannot_be_changed_after_it_is_built():
+    tables = UcumTables([T1])
+    other = parse_ucum_table(DOC["tables"]["t2"])
+    with pytest.raises(AttributeError):
+        tables._tables = {}  # pyright: ignore[reportAttributeAccessIssue]
+    with pytest.raises(AttributeError):
+        tables.get = lambda version: None  # pyright: ignore[reportAttributeAccessIssue]
+    with pytest.raises(AttributeError):
+        del tables._tables
+    with pytest.raises(TypeError):
+        tables._tables["t2"] = other  # pyright: ignore[reportIndexIssue]
+    assert tables.get("t1") is T1 and tables.get("t2") is None

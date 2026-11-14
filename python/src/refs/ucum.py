@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 from xml.parsers import expat
 
@@ -181,6 +182,9 @@ class UcumTable:
 class UcumTables:
     """A table collection: at most one table per version, immutable once built."""
 
+    __slots__ = ("_tables",)
+    _tables: Mapping[str, UcumTable]
+
     def __init__(self, tables: Iterable[UcumTable]) -> None:
         by_version: dict[str, UcumTable] = {}
         for table in tables:
@@ -189,7 +193,13 @@ class UcumTables:
             if table.version in by_version:
                 raise _refuse_table(f"version {table.version!r} appears twice")
             by_version[table.version] = table
-        self._tables = by_version
+        object.__setattr__(self, "_tables", MappingProxyType(by_version))
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError("a UcumTables is immutable")
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError("a UcumTables is immutable")
 
     def get(self, version: str) -> UcumTable | None:
         return self._tables.get(version)
