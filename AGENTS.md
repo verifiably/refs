@@ -60,16 +60,20 @@ where `../nodes/python/pyproject.toml` is missing, then copies `registry/` into 
 - Authority order: `docs/STANDARD.md`, then the code and its tests. When anything
   disagrees with the standard, it wins, or it has a bug: fix it in the same change.
 - Tier 1 is fixture-first: a change to the dialect, CURIE parsing, the registry format,
-  lookup, collisions, the fingerprint, vocabularies or the facet starts as a row in
+  lookup, collisions, the fingerprint, vocabularies, the facet, named grammars and their
+  revisions, the UCUM grammar, UCUM tables and collections, or the release and reference
+  checks starts as a row in
   `fixtures/` and a line in `docs/STANDARD.md`, then lands in Python and TypeScript in the
   same change (`docs/STANDARD.md` section 1). Tier 3 (`rewrite`, `samples`, the vendoring
-  tool, `load_vocabularies`, `build_about`) may be one language with no standard change.
+  tool, `load_vocabularies`, `load_ucum_essence`, `build_about`) may be one language with no standard change.
 - The dialect rule: every stored pattern is in the pattern dialect (`docs/STANDARD.md`
   section 2). Never hand-edit `registry/bioregistry.json`, `registry/SOURCES.toml` or
   `fixtures/registry.verdicts.json`: change the rewrite rules or re-vendor with
   `just registry-vendor`, then update the pinned fingerprint in `fixtures/registry.json`.
+  A change to any accept-or-refuse verdict of a named grammar increases its revision in
+  `registry/grammars.toml` (`docs/STANDARD.md` section 8.6), which moves the fingerprint.
   A pattern a rewrite cannot express is refused and recorded, never hand-patched.
-- Module boundary: the identifier, dialect, registry and vocabulary modules import nothing
+- Module boundary: the identifier, dialect, registry, vocabulary, `ucum` and `reference` modules import nothing
   from `nodes`; only the facet module does, and a test in each language enforces it. refs
   ships a facet and an invariant, never a kind.
 - Boundary with resolvers: refs is offline. It never fetches and never resolves an identifier
@@ -78,6 +82,6 @@ where `../nodes/python/pyproject.toml` is missing, then copies `registry/` into 
   Whether an enumerated identifier exists in a release remains the holder's check (quarry
   and beliefs do), and no code path
   branches on what an identifier means rather than on its prefix's declared grammar.
-- Refusals are `RefsError` with a `kind` and, for a pattern, a 0-based code-point position;
+- Refusals are `RefsError` with a `kind` and, for a pattern or a named grammar, a 0-based code-point position;
   the facet's invariant raises nodes' `FacetError`. Fail early: an unknown prefix, a
   malformed id or a missing required release is an error, never a pass-through.
