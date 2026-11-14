@@ -1,0 +1,592 @@
+{
+ "grammar": "ucum",
+ "revision": 1,
+ "syntax": [
+  {
+   "code": "m",
+   "verdict": "ok",
+   "note": "a plain symbol"
+  },
+  {
+   "code": "km/s",
+   "verdict": "ok",
+   "note": "a quotient"
+  },
+  {
+   "code": "m.s-2",
+   "verdict": "ok",
+   "note": "a product with a signed exponent"
+  },
+  {
+   "code": "m2",
+   "verdict": "ok",
+   "note": "trailing-digit exponent"
+  },
+  {
+   "code": "cm3",
+   "verdict": "ok",
+   "note": "symbol cm, exponent 3"
+  },
+  {
+   "code": "s-1",
+   "verdict": "ok",
+   "note": "signed exponent"
+  },
+  {
+   "code": "m+2",
+   "verdict": "ok",
+   "note": "explicit plus exponent"
+  },
+  {
+   "code": "10*3",
+   "verdict": "ok",
+   "note": "symbol 10*, exponent 3"
+  },
+  {
+   "code": "10*-7",
+   "verdict": "ok",
+   "note": "symbol 10*, signed exponent"
+  },
+  {
+   "code": "12a",
+   "verdict": "ok",
+   "note": "a symbol that starts with digits and has no exponent"
+  },
+  {
+   "code": "/m",
+   "verdict": "ok",
+   "note": "a leading solidus"
+  },
+  {
+   "code": "/m/s",
+   "verdict": "ok",
+   "note": "a leading solidus then a quotient"
+  },
+  {
+   "code": "m/s/kg",
+   "verdict": "ok",
+   "note": "a chained quotient"
+  },
+  {
+   "code": "(m/s)",
+   "verdict": "ok",
+   "note": "a parenthesised term"
+  },
+  {
+   "code": "((m))",
+   "verdict": "ok",
+   "note": "nested parentheses"
+  },
+  {
+   "code": "m/(s.kg)",
+   "verdict": "ok",
+   "note": "a parenthesised divisor"
+  },
+  {
+   "code": "{RBC}",
+   "verdict": "ok",
+   "note": "an annotation as a component"
+  },
+  {
+   "code": "m{a}",
+   "verdict": "ok",
+   "note": "an annotation after a unit"
+  },
+  {
+   "code": "m2{a}",
+   "verdict": "ok",
+   "note": "an annotation after a trailing-digit exponent"
+  },
+  {
+   "code": "m-2{a}",
+   "verdict": "ok",
+   "note": "an annotation after a signed exponent"
+  },
+  {
+   "code": "{}",
+   "verdict": "ok",
+   "note": "an empty annotation is accepted"
+  },
+  {
+   "code": "%{vol}",
+   "verdict": "ok",
+   "note": "a symbol then an annotation"
+  },
+  {
+   "code": "2.m",
+   "verdict": "ok",
+   "note": "a factor then a unit"
+  },
+  {
+   "code": "123",
+   "verdict": "ok",
+   "note": "a factor is any digit string"
+  },
+  {
+   "code": "0",
+   "verdict": "ok",
+   "note": "zero is a factor"
+  },
+  {
+   "code": "007",
+   "verdict": "ok",
+   "note": "leading zeros are accepted"
+  },
+  {
+   "code": "2.5",
+   "verdict": "ok",
+   "note": "two factors"
+  },
+  {
+   "code": "[in_i]",
+   "verdict": "ok",
+   "note": "a bracket-group symbol"
+  },
+  {
+   "code": "m[Hg]",
+   "verdict": "ok",
+   "note": "a symbol with a bracket group"
+  },
+  {
+   "code": "[in_i]2",
+   "verdict": "ok",
+   "note": "a bracket symbol with an exponent"
+  },
+  {
+   "code": "cal_[15]",
+   "verdict": "ok",
+   "note": "digits inside a bracket group are not an exponent"
+  },
+  {
+   "code": "B[10.nV]",
+   "verdict": "ok",
+   "note": "a bracket group may hold a dot and digits"
+  },
+  {
+   "code": "[a+b-c/d.(e)=\"]",
+   "verdict": "ok",
+   "note": "a bracket group holds any ASCII 33 to 126 but brackets"
+  },
+  {
+   "code": "'",
+   "verdict": "ok",
+   "note": "a symbol character"
+  },
+  {
+   "code": "''",
+   "verdict": "ok",
+   "note": "two symbol characters"
+  },
+  {
+   "code": "m/{a}",
+   "verdict": "ok",
+   "note": "an annotation as a divisor"
+  },
+  {
+   "code": "{a}/m",
+   "verdict": "ok",
+   "note": "an annotation then a quotient"
+  },
+  {
+   "code": "{a:b}",
+   "verdict": "ok",
+   "note": "an annotation holds a colon"
+  },
+  {
+   "code": "a|b",
+   "verdict": "ok",
+   "note": "a pipe is a symbol character"
+  },
+  {
+   "code": "~",
+   "verdict": "ok",
+   "note": "a tilde is a symbol character"
+  },
+  {
+   "code": "!",
+   "verdict": "ok",
+   "note": "an exclamation mark is a symbol character"
+  },
+  {
+   "code": "m^2",
+   "verdict": "ok",
+   "note": "a caret is a symbol character"
+  },
+  {
+   "code": "m*s",
+   "verdict": "ok",
+   "note": "an asterisk is a symbol character"
+  },
+  {
+   "code": "((((((((((((((((((((((((((((((((m))))))))))))))))))))))))))))))))",
+   "verdict": "ok",
+   "note": "32 nested groups are accepted"
+  },
+  {
+   "code": "",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "empty code"
+  },
+  {
+   "code": "m s",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "whitespace"
+  },
+  {
+   "code": " m",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "leading whitespace"
+  },
+  {
+   "code": "m ",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "trailing whitespace"
+  },
+  {
+   "code": "m\n",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "trailing newline"
+  },
+  {
+   "code": "µm",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "non-ASCII micro sign"
+  },
+  {
+   "code": "m²",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "superscript two is not an ASCII digit"
+  },
+  {
+   "code": "m١",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "Arabic-Indic digit is not an ASCII digit"
+  },
+  {
+   "code": "m..s",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "empty component after a dot"
+  },
+  {
+   "code": "m//s",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "empty component after a solidus"
+  },
+  {
+   "code": "//m",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a second leading solidus"
+  },
+  {
+   "code": "(/m)",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "no leading solidus inside a group"
+  },
+  {
+   "code": "m/",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "input ends after a solidus"
+  },
+  {
+   "code": "m.",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "input ends after a dot"
+  },
+  {
+   "code": ".m",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "a leading dot"
+  },
+  {
+   "code": "(m",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "unclosed group, at the end of input"
+  },
+  {
+   "code": "m{a b}",
+   "verdict": "malformed",
+   "position": 3,
+   "note": "space inside an annotation"
+  },
+  {
+   "code": "[a b]",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "space inside a bracket group"
+  },
+  {
+   "code": "m{é}",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "non-ASCII inside an annotation"
+  },
+  {
+   "code": "[é]",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "non-ASCII inside a bracket group"
+  },
+  {
+   "code": "(((((((((((((((((((((((((((((((((m)))))))))))))))))))))))))))))))))",
+   "verdict": "malformed",
+   "position": 32,
+   "note": "the 33rd nested group"
+  },
+  {
+   "code": "m)",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "an unmatched close parenthesis ends the term"
+  },
+  {
+   "code": "()",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "an empty group needs a component"
+  },
+  {
+   "code": "(m/s)2",
+   "verdict": "malformed",
+   "position": 5,
+   "note": "a group takes no exponent"
+  },
+  {
+   "code": "(m)-1",
+   "verdict": "malformed",
+   "position": 3,
+   "note": "a group takes no signed exponent"
+  },
+  {
+   "code": "k(m)",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a group takes no prefix"
+  },
+  {
+   "code": "m(s)",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a group may not follow a unit"
+  },
+  {
+   "code": "[",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "input ends inside a bracket group"
+  },
+  {
+   "code": "[in_i",
+   "verdict": "malformed",
+   "position": 5,
+   "note": "unclosed bracket group"
+  },
+  {
+   "code": "m[",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "unclosed bracket group after a symbol"
+  },
+  {
+   "code": "[]",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "an empty bracket group, at its close"
+  },
+  {
+   "code": "m[]",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "an empty bracket group after a symbol"
+  },
+  {
+   "code": "[a[b]]",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "brackets do not nest"
+  },
+  {
+   "code": "]",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "a lone close bracket"
+  },
+  {
+   "code": "m]",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a stray close bracket"
+  },
+  {
+   "code": "{",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "input ends inside an annotation"
+  },
+  {
+   "code": "{a",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "unclosed annotation"
+  },
+  {
+   "code": "}",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "a lone close brace"
+  },
+  {
+   "code": "m}",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a stray close brace"
+  },
+  {
+   "code": "{a{b}}",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "annotations do not nest"
+  },
+  {
+   "code": "{a}{b}",
+   "verdict": "malformed",
+   "position": 3,
+   "note": "one annotation per component"
+  },
+  {
+   "code": "m{a}2",
+   "verdict": "malformed",
+   "position": 4,
+   "note": "nothing follows an annotation but an operator"
+  },
+  {
+   "code": "m{a}-1",
+   "verdict": "malformed",
+   "position": 4,
+   "note": "no exponent after an annotation"
+  },
+  {
+   "code": "2{a}",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a factor takes no annotation"
+  },
+  {
+   "code": "2+10",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a factor takes no exponent"
+  },
+  {
+   "code": "2-1",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a factor takes no signed exponent"
+  },
+  {
+   "code": "m2+3",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "a sign after trailing digits"
+  },
+  {
+   "code": "m2-3",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "a sign after trailing digits"
+  },
+  {
+   "code": "m+2+3",
+   "verdict": "malformed",
+   "position": 3,
+   "note": "a second signed exponent"
+  },
+  {
+   "code": "m-",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "a sign with no digits, at the end of input"
+  },
+  {
+   "code": "m+",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "a sign with no digits, at the end of input"
+  },
+  {
+   "code": "m-a",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "a sign followed by a non-digit"
+  },
+  {
+   "code": "m+-2",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "a sign followed by a sign"
+  },
+  {
+   "code": "-1",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "a leading sign"
+  },
+  {
+   "code": "+m",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "a leading plus"
+  },
+  {
+   "code": "m/-1",
+   "verdict": "malformed",
+   "position": 2,
+   "note": "a sign cannot start a component"
+  },
+  {
+   "code": "m\"",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "a double quote is not a symbol character"
+  },
+  {
+   "code": "m=s",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "an equals sign is not a symbol character"
+  },
+  {
+   "code": "\"",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "a lone double quote"
+  },
+  {
+   "code": "😀m",
+   "verdict": "malformed",
+   "position": 0,
+   "note": "an astral character at the start"
+  },
+  {
+   "code": "m😀",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "an astral character after a unit"
+  }
+ ]
+}

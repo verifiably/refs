@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
-const IDENTIFIER_MODULES = ["dialect.ts", "ids.ts", "registry.ts", "vocab.ts", "errors.ts", "order.ts"];
+const IDENTIFIER_MODULES = ["dialect.ts", "ids.ts", "registry.ts", "vocab.ts", "ucum.ts", "errors.ts", "order.ts"];
 /** Each other, node builtins and their libraries; never `./facet.js`, which imports nodes. */
-const ALLOWED = /^(\.\/(?:dialect|ids|registry|vocab|errors|order)\.js|node:[a-z]+|canonicalize|smol-toml)$/;
+const ALLOWED = /^(\.\/(?:dialect|ids|registry|vocab|ucum|errors|order)\.js|node:[a-z]+|canonicalize|smol-toml)$/;
 
 /** The module specifiers a source file imports or re-exports from, by line. */
 function importedModules(file: string): string[] {
