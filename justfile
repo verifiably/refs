@@ -100,7 +100,7 @@ setup:
 # Vendor a Bioregistry snapshot (the reduced bioregistry.json and its expected sha256) into
 # registry/ in the pattern dialect, then copy registry/ into the packages.
 registry-vendor snapshot sha256: && registry-sync
-    {{tt}} registry-vendor -- uv run --frozen --project python python tools/vendor_registry.py --from-snapshot "$1" --sha256 "$2"
+    {{tt}} registry-vendor -- uv run --frozen --project python python scripts/vendor_registry.py --from-snapshot "$1" --sha256 "$2"
 
 # Copy registry/ into each package's gitignored data directory.
 registry-sync:

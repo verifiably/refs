@@ -367,7 +367,7 @@ order does not matter (RFC 8785 sorts it). The default registry's value is pinne
 
 The tooling that writes the registry is outside the parity contract, but its rules are
 recorded here because the dialect's meaning depends on them.
-`just registry-vendor <snapshot> <sha256>` runs `tools/vendor_registry.py`: it checks the
+`just registry-vendor <snapshot> <sha256>` runs `scripts/vendor_registry.py`: it checks the
 snapshot's bytes against the given SHA-256, rewrites every pattern with `refs.rewrite`,
 writes `registry/bioregistry.json`, `registry/SOURCES.toml` and
 `fixtures/registry.verdicts.json`, then syncs the copies (§4.3). The input is the reduced

@@ -43,8 +43,9 @@ where `../nodes/python/pyproject.toml` is missing, then copies `registry/` into 
 
 - `docs/STANDARD.md`: the authority.
 - `python/`, `ts/`: the two packages; `fixtures/`: the shared conformance oracles both read.
-- `tools/`: vendored from ops; never edit in place. `tools/vendor_registry.py` is this
-  project's own: `just registry-vendor <snapshot> <sha256>` runs it.
+- `scripts/`: this project's maintenance scripts. `scripts/vendor_registry.py` is run by
+  `just registry-vendor <snapshot> <sha256>`.
+- `tools/`: vendored from ops; never edit in place.
 - `registry/`: the vendored Bioregistry snapshot in the pattern dialect, its
   `registry/SOURCES.toml`, the shared `registry/local-schemes.toml` and `registry/grammars.toml`
   (which prefixes use a named grammar); the one copy.
