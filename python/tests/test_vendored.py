@@ -58,7 +58,12 @@ def test_no_quarry_prefix_is_refused():
 
 def test_local_schemes_are_in_the_dialect_and_new():
     schemes = tomllib.loads((REGISTRY / "local-schemes.toml").read_text(encoding="utf-8"))["schemes"]
-    assert set(schemes) == {"openalex.topic", "figshare", "europepmc", "qudt.unit"}
+    assert set(schemes) == {
+        "openalex.topic", "figshare", "europepmc", "qudt.unit",
+        "jsoc", "vso.file", "cdaweb", "soar", "soho", "stereo-ssc", "helioviewer",
+        "goes", "silso", "omni", "hek", "donki", "noaa-ar", "swpc-events", "cdaw-cme",
+        "spase", "spase.measurement", "spase.region", "goes-class", "bibcode",
+    }
     taken = {name.lower() for p, s in _prefixes().items() for name in (p, *s["synonyms"])}
     for prefix, scheme in schemes.items():
         assert prefix.lower() not in taken

@@ -183,7 +183,32 @@ describe("membership and lookup", () => {
   test("every shared local scheme is in the default registry", () => {
     const text = readFileSync(new URL("../../registry/local-schemes.toml", import.meta.url), "utf-8");
     const prefixes = [...text.matchAll(/^\[schemes\.("?)([^\]"]+)\1\]$/gm)].map((m) => m[2]);
-    expect(prefixes.sort()).toEqual(["europepmc", "figshare", "openalex.topic", "qudt.unit"]);
+    expect(prefixes.sort()).toEqual([
+      "bibcode",
+      "cdaw-cme",
+      "cdaweb",
+      "donki",
+      "europepmc",
+      "figshare",
+      "goes",
+      "goes-class",
+      "hek",
+      "helioviewer",
+      "jsoc",
+      "noaa-ar",
+      "omni",
+      "openalex.topic",
+      "qudt.unit",
+      "silso",
+      "soar",
+      "soho",
+      "spase",
+      "spase.measurement",
+      "spase.region",
+      "stereo-ssc",
+      "swpc-events",
+      "vso.file",
+    ]);
     for (const prefix of prefixes) {
       const scheme = DEFAULT.scheme(prefix);
       expect(DEFAULT.isLocal(prefix) && !DEFAULT.isUpstream(prefix)).toBe(true);
@@ -237,6 +262,50 @@ test("Europe PMC preserves provider source/id identity", () => {
     [],
     null,
   ]);
+});
+
+test("heliophysics shared schemes match pinned grammars", () => {
+  const vso = DEFAULT.scheme("vso.file");
+  expect(vso.matches("JSOC/~YWlhX19sZXYxOjE5MzoxNTM4MzUyMDQz")).toBe(true);
+  expect(vso.matches("JSOC/aia__lev1")).toBe(false);
+  const goes = DEFAULT.scheme("goes");
+  expect(goes.matches("goes18/l2/data/xrsf-l2-avg1m_science/2025/10/sci_xrsf-l2-avg1m_g18_d20251001_v2-2-1.nc")).toBe(
+    true,
+  );
+  expect(goes.matches("goes18/xrsf-l2-avg1m_science/2025/10/sci_xrsf-l2-avg1m_g18_d20251001_v2-2-1.nc")).toBe(false);
+  const omni = DEFAULT.scheme("omni");
+  expect(omni.matches("omni_min202510.asc")).toBe(true);
+  expect(omni.uriFormat).toBe("https://spdf.gsfc.nasa.gov/pub/data/omni/");
+  expect(omni.matches("omni_1hr202510.asc")).toBe(false);
+  const spase = DEFAULT.scheme("spase");
+  for (const resourceType of [
+    "Annotation",
+    "Catalog",
+    "Collection",
+    "DisplayData",
+    "DisplayOutput",
+    "Document",
+    "Granule",
+    "Instrument",
+    "Model",
+    "ModelRun",
+    "NumericalData",
+    "NumericalOutput",
+    "Observatory",
+    "Person",
+    "Registry",
+    "Repository",
+    "Service",
+    "Software",
+  ]) {
+    expect(spase.matches(`NASA/${resourceType}/OMNI/PT1M`), resourceType).toBe(true);
+  }
+  expect(spase.matches("spase://NASA/NumericalData/OMNI/PT1M")).toBe(false);
+  const meas = DEFAULT.scheme("spase.measurement");
+  expect(meas.matches("MagneticField")).toBe(true);
+  expect(meas.matches("Waves.Active")).toBe(true);
+  expect(meas.matches("Waves.Passive")).toBe(true);
+  expect(meas.matches("Waves.")).toBe(false);
 });
 
 describe("named grammars", () => {

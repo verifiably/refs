@@ -298,7 +298,11 @@ lacks, each a table `[schemes.<prefix>]` with `name`, `pattern` (in the dialect)
 `uri_format` and `why` (why Bioregistry does not cover it). Each key is required and a
 string, and no other key is allowed; a table that breaks this is a data bug, refused when the
 default registry loads (`ValueError` / `Error`, not a `RefsError`), so it cannot quietly
-change the fingerprint. Today `openalex.topic`, `figshare`, `europepmc` and `qudt.unit`.
+change the fingerprint. Today `openalex.topic`, `figshare`, `europepmc`, `qudt.unit`, and
+the twenty heliophysics schemes (`jsoc`, `vso.file`, `cdaweb`, `soar`, `soho`,
+`stereo-ssc`, `helioviewer`, `goes`, `silso`, `omni`, `hek`, `donki`, `noaa-ar`,
+`swpc-events`, `cdaw-cme`, `spase`, `spase.measurement`, `spase.region`, `goes-class`,
+`bibcode`).
 `europepmc` identifies a Europe PMC source/id pair (for example
 `europepmc:MED/22253597`), with pattern `^[A-Z]+/[A-Za-z0-9][A-Za-z0-9._\-]*$`
 and resolver `https://europepmc.org/article/$1`; it preserves provider identity

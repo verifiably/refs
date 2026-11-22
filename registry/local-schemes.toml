@@ -24,3 +24,123 @@ name = "QUDT VOCAB Units of Measure"
 pattern = '^[A-Za-z0-9][A-Za-z0-9_\-]*$'
 uri_format = "http://qudt.org/vocab/unit/$1"
 why = "Bridge: Bioregistry added qudt.unit after the pinned 0.15.3 snapshot (seen upstream 2026-11-14, with this name and uri_format and no pattern). The refresh (refs-92774d) removes this entry. The pattern matches all 2,940 unit names of QUDT v3.5.3"
+
+[schemes.jsoc]
+name = "JSOC record-set specifier"
+pattern = '^[a-z_]+\.[A-Za-z0-9_]+(\[[^\]]*\])*$'
+uri_format = "http://jsoc.stanford.edu/cgi-bin/ajax/jsoc_info?op=rs_list&ds=$1&key=T_REC"
+why = "JSOC series names and record-set specifiers; Bioregistry has no jsoc prefix"
+
+[schemes."vso.file"]
+name = "Virtual Solar Observatory provider/fileid locator"
+pattern = '^[A-Za-z0-9][A-Za-z0-9_\-]*/~[A-Za-z0-9_\-]+$'
+uri_format = "https://sdac.virtualsolar.org/cgi/search"
+why = "Canonical VSO provider and Base64url-encoded fileid pair for GetData lookup; Bioregistry has no vso.file prefix"
+
+[schemes.cdaweb]
+name = "CDAWeb dataset"
+pattern = '^[A-Z0-9\-]+(_[A-Z0-9\-]+)+$'
+uri_format = "https://cdaweb.gsfc.nasa.gov/misc/NotesO.html#$1"
+why = "SPDF CDAWeb underscore-delimited dataset identifiers; Bioregistry has no cdaweb prefix"
+
+[schemes.soar]
+name = "Solar Orbiter Archive data item"
+pattern = '^solo_L[0-3]_[a-z0-9\-]+_[0-9]{8}T[0-9]{6}[0-9]*(_V[0-9]+)?$'
+uri_format = "https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&data_item_id=$1&product_type=SCIENCE"
+why = "ESA Solar Orbiter Archive data_item_id values; Bioregistry has no soar prefix"
+
+[schemes.soho]
+name = "SOHO archive file path"
+pattern = '^(eit|lasco_level05)/([A-Za-z0-9][A-Za-z0-9_.\-]*/)+[A-Za-z0-9][A-Za-z0-9_.\-]*$'
+uri_format = "https://umbra.nascom.nasa.gov/pub/$1"
+why = "SDAC SOHO EIT and LASCO provider-root-relative file paths; Bioregistry has no soho prefix"
+
+[schemes."stereo-ssc"]
+name = "STEREO Science Center file path"
+pattern = '^secchi/([A-Za-z0-9][A-Za-z0-9_.\-]*/)+[A-Za-z0-9][A-Za-z0-9_.\-]*$'
+uri_format = "https://stereo-ssc.nascom.nasa.gov/data/ins_data/$1"
+why = "STEREO Science Center SECCHI provider-root-relative file paths; Bioregistry has no stereo-ssc prefix"
+
+[schemes.helioviewer]
+name = "Helioviewer image"
+pattern = '^[1-9][0-9]*$'
+uri_format = "https://api.helioviewer.org/v2/getJP2Header/?id=$1"
+why = "Helioviewer numeric image identifiers; Bioregistry has no helioviewer prefix"
+
+[schemes.goes]
+name = "NOAA NCEI GOES L2 granule path"
+pattern = '^goes[0-9]{2}/l2/data/[a-z0-9\-]+(_science)?/[0-9]{4}/[0-9]{2}/[a-z0-9_.\-]+\.nc$'
+uri_format = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/$1"
+why = "NOAA NCEI GOES L2 NetCDF granule paths below /goes/; Bioregistry has no goes prefix"
+
+[schemes.silso]
+name = "WDC-SILSO sunspot number series"
+pattern = '^SN_[dmy]s?_(tot|hem)_V[0-9]+\.[0-9]+$'
+uri_format = "https://www.sidc.be/SILSO/DATA/$1.txt"
+why = "WDC-SILSO sunspot number series file stems; Bioregistry has no silso prefix"
+
+[schemes.omni]
+name = "SPDF OMNI bulk-tree granule"
+pattern = '^omni_(min|5min|2|m)[A-Za-z0-9_]*[0-9]{6}(\.asc|\.dat)?$'
+uri_format = "https://spdf.gsfc.nasa.gov/pub/data/omni/"
+why = "SPDF OMNI bulk-tree granule file names; Bioregistry has no omni prefix"
+
+[schemes.hek]
+name = "Heliophysics Events Knowledgebase IVORN"
+pattern = '^ivo://helio-informatics\.org/[A-Za-z0-9_.:\-]+$'
+uri_format = "https://www.lmsal.com/hek/her?cmd=view-voevent&ivorn=$1"
+why = "LMSAL HEK kb_archivid IVORNs; Bioregistry has neither hek nor ivo"
+
+[schemes.donki]
+name = "CCMC DONKI event or alert"
+pattern = '^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}-(FLR|CME|SEP|IPS|MPC|GST|RBE|HSS)-[0-9]{3}|[0-9]{8}-AL-[0-9]{3})$'
+uri_format = "https://ccmc.gsfc.nasa.gov/tools/DONKI/"
+why = "NASA CCMC DONKI flrID, activityID and messageID forms; Bioregistry has no donki prefix"
+
+[schemes."noaa-ar"]
+name = "NOAA active region number"
+pattern = '^[0-9]{4,5}$'
+uri_format = "https://www.swpc.noaa.gov/products/solar-region-summary"
+why = "NOAA SWPC active-region numbers; Bioregistry has no noaa-ar prefix"
+
+[schemes."swpc-events"]
+name = "NOAA NCEI SWPC daily report path"
+pattern = '^(solar_region_summaries/[0-9]{4}/[0-9]{2}/[0-9]{8}SRS\.txt|solar_event_reports/[0-9]{4}/[0-9]{2}/[0-9]{8}events\.txt)$'
+uri_format = "https://www.ngdc.noaa.gov/stp/space-weather/swpc-products/daily_reports/$1"
+why = "NOAA NCEI HTTPS mirror daily SRS and edited event report paths; Bioregistry has no swpc-events prefix"
+
+[schemes."cdaw-cme"]
+name = "SOHO LASCO CDAW CME monthly catalog file"
+pattern = '^univ[0-9]{4}_[0-9]{2}\.txt$'
+uri_format = "https://cdaw.gsfc.nasa.gov/CME_list/UNIVERSAL_ver2/text_ver/$1"
+why = "SOHO LASCO CDAW universal CME catalog monthly text files; Bioregistry has no cdaw-cme prefix"
+
+[schemes.spase]
+name = "SPASE resource"
+pattern = '^[A-Za-z0-9][A-Za-z0-9_.\-]*/(Annotation|Catalog|Collection|DisplayData|DisplayOutput|Document|Granule|Instrument|Model|ModelRun|NumericalData|NumericalOutput|Observatory|Person|Registry|Repository|Service|Software)(/[A-Za-z0-9][A-Za-z0-9_.\-]*)+$'
+uri_format = "https://spase-metadata.org/$1.json"
+why = "SPASE 2.7.2 ResourceIDs written without the spase:// scheme across all 18 ResourceType values; Bioregistry has no spase prefix"
+
+[schemes."spase.measurement"]
+name = "SPASE measurement type"
+pattern = '^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)*$'
+uri_format = "https://spase-group.org/data/schema/spase-2.7.2.xsd"
+why = "SPASE 2.7.2 MeasurementType enumeration values, including dotted subtypes such as Waves.Active and Waves.Passive; Bioregistry has no spase.measurement prefix"
+
+[schemes."spase.region"]
+name = "SPASE observed region"
+pattern = '^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)*$'
+uri_format = "https://spase-group.org/data/schema/spase-2.7.2.xsd"
+why = "SPASE 2.7.2 ObservedRegion enumeration values; Bioregistry has no spase.region prefix"
+
+[schemes."goes-class"]
+name = "GOES soft X-ray flare class"
+pattern = '^[ABCMX]([0-9]+(\.[0-9]+)?)?$'
+uri_format = "https://www.swpc.noaa.gov/phenomena/solar-flares-radio-blackouts"
+why = "NOAA GOES soft X-ray flare scale classes (A, B, C, M, X with optional decimal multiplier); Bioregistry has no goes-class prefix"
+
+[schemes.bibcode]
+name = "NASA ADS bibcode"
+pattern = '^[0-9]{4}[A-Za-z0-9.&]{14}[A-Z.]$'
+uri_format = "https://ui.adsabs.harvard.edu/abs/$1"
+why = "NASA Astrophysics Data System bibliographic codes; Bioregistry has neither ads nor bibcode"

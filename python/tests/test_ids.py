@@ -95,7 +95,12 @@ def test_identifier_modules_do_not_import_nodes(tmp_path):
 
 def test_every_shared_local_scheme_is_in_the_default_registry(registry):
     shared = tomllib.loads((FIXTURES.parent / "registry" / "local-schemes.toml").read_text(encoding="utf-8"))["schemes"]
-    assert set(shared) == {"openalex.topic", "figshare", "europepmc", "qudt.unit"}
+    assert set(shared) == {
+        "openalex.topic", "figshare", "europepmc", "qudt.unit",
+        "jsoc", "vso.file", "cdaweb", "soar", "soho", "stereo-ssc", "helioviewer",
+        "goes", "silso", "omni", "hek", "donki", "noaa-ar", "swpc-events", "cdaw-cme",
+        "spase", "spase.measurement", "spase.region", "goes-class", "bibcode",
+    }
     for prefix, body in shared.items():
         scheme = registry.scheme(prefix)
         assert (scheme.name, scheme.pattern, scheme.uri_format) == (body["name"], body["pattern"], body["uri_format"])

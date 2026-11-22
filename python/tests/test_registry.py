@@ -198,6 +198,29 @@ def test_europepmc_scheme_preserves_provider_identity():
     assert scheme.synonyms == () and scheme.issued_by is None
 
 
+def test_heliophysics_shared_schemes_match_pinned_grammars():
+    vso = DEFAULT.scheme("vso.file")
+    assert vso.matches("JSOC/~YWlhX19sZXYxOjE5MzoxNTM4MzUyMDQz")
+    assert not vso.matches("JSOC/aia__lev1")
+    goes = DEFAULT.scheme("goes")
+    assert goes.matches("goes18/l2/data/xrsf-l2-avg1m_science/2025/10/sci_xrsf-l2-avg1m_g18_d20251001_v2-2-1.nc")
+    assert not goes.matches("goes18/xrsf-l2-avg1m_science/2025/10/sci_xrsf-l2-avg1m_g18_d20251001_v2-2-1.nc")
+    omni = DEFAULT.scheme("omni")
+    assert omni.matches("omni_min202510.asc") and omni.uri_format == "https://spdf.gsfc.nasa.gov/pub/data/omni/"
+    assert not omni.matches("omni_1hr202510.asc")
+    spase = DEFAULT.scheme("spase")
+    for resource_type in (
+        "Annotation", "Catalog", "Collection", "DisplayData", "DisplayOutput", "Document", "Granule",
+        "Instrument", "Model", "ModelRun", "NumericalData", "NumericalOutput", "Observatory", "Person",
+        "Registry", "Repository", "Service", "Software",
+    ):
+        assert spase.matches(f"NASA/{resource_type}/OMNI/PT1M"), resource_type
+    assert not spase.matches("spase://NASA/NumericalData/OMNI/PT1M")
+    meas = DEFAULT.scheme("spase.measurement")
+    assert meas.matches("MagneticField") and meas.matches("Waves.Active") and meas.matches("Waves.Passive")
+    assert not meas.matches("Waves.")
+
+
 def test_ucum_scheme_declares_its_grammar():
     scheme = DEFAULT.scheme("ucum")
     assert scheme.grammar == Grammar("ucum", 1) and scheme.pattern is None
