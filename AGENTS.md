@@ -32,11 +32,12 @@ where `../nodes/python/pyproject.toml` is missing, then copies `registry/` into 
   `just check` runs `just check-hygiene` then `just check-code`, and `just gate` runs
   `just check` then `just test`.
 - Checkout-local `.tt.toml` (`automatic_broad = false`) governs `test`, `test-fast`,
-  `check-code`, `ci-python`, and `ci-typescript`. Local hooks in `.githooks/` time mandatory
-  hygiene (`hook-pre-commit`, `hook-pre-commit-docs`, `hook-pre-push`, `hook-pre-push-fast`)
-  while skipping broad targets locally and enforcing `just ci-python` and `just ci-typescript`
-  in `.github/workflows/ci.yml` on every branch push to `origin`. Use `just test-full`,
-  `TT_FORCE=1 just gate`, or `TT_FORCE=1 just check` for deliberate local broad runs. Every
+  `ci-python`, and `ci-typescript`; `just check-code` runs by default. Local hooks in
+  `.githooks/` time mandatory hygiene (`hook-pre-commit`, `hook-pre-commit-docs`,
+  `hook-pre-push`, `hook-pre-push-fast`) and run `just check-code` while skipping broad
+  targets locally and enforcing `just ci-python` and `just ci-typescript` in
+  `.github/workflows/ci.yml` on every branch push to `origin`. Use `just test-full` or
+  `TT_FORCE=1 just gate` for deliberate local broad runs. Every
   recipe runs through `tools/tt`; do not call a test runner directly.
 
 ## Layout

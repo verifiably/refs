@@ -78,7 +78,7 @@ test-one +args:
 test:
     {{tt}} test -- sh -c '{{test_cmd}}'
 
-# Compose mandatory hygiene and policy-controlled static checks.
+# Compose mandatory hygiene and static checks.
 check:
     just check-hygiene
     just check-code
