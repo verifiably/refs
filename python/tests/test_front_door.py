@@ -235,7 +235,6 @@ class FrontDoor:
             broad_targets = [
                 "test",
                 "test-fast",
-                "check-code",
                 "ci-python",
                 "ci-typescript",
             ]
@@ -403,15 +402,15 @@ def test_pre_commit_routes_docs_paths_only_when_every_staged_file_matches(
 @pytest.mark.parametrize(
     ("recipe", "expected_ran", "expected_skipped"),
     [
-        ("check", ["check-hygiene"], ["check-code"]),
-        ("gate", ["check-hygiene"], ["check-code", "test"]),
-        ("hook-pre-commit", ["hook-pre-commit"], ["check-code"]),
+        ("check", ["check-hygiene", "check-code"], []),
+        ("gate", ["check-hygiene", "check-code"], ["test"]),
+        ("hook-pre-commit", ["hook-pre-commit", "check-code"], []),
         ("hook-pre-commit-docs", ["hook-pre-commit-docs"], []),
-        ("hook-pre-push", ["hook-pre-push"], ["check-code", "test"]),
-        ("hook-pre-push-fast", ["hook-pre-push-fast"], ["check-code", "test-fast"]),
+        ("hook-pre-push", ["hook-pre-push", "check-code"], ["test"]),
+        ("hook-pre-push-fast", ["hook-pre-push-fast", "check-code"], ["test-fast"]),
     ],
 )
-def test_policy_off_keeps_hygiene_and_skips_broad_children(
+def test_policy_off_keeps_hygiene_and_check_code_and_skips_broad_children(
     front_door: FrontDoor,
     recipe: str,
     expected_ran: list[str],
@@ -423,10 +422,12 @@ def test_policy_off_keeps_hygiene_and_skips_broad_children(
     res = front_door.run(["just", recipe])
     assert res.returncode == 0, res.stderr
 
-    expected_marker = (
-        ["docs-hygiene"] if recipe == "hook-pre-commit-docs" else ["hygiene"]
+    expected_markers = (
+        [["docs-hygiene"]]
+        if recipe == "hook-pre-commit-docs"
+        else [["hygiene"], ["code"]]
     )
-    assert front_door.markers() == [expected_marker]
+    assert front_door.markers() == expected_markers
 
     rows = front_door.records()
     ran_targets = [r["target"] for r in rows if r["execution"] == "ran"]
@@ -598,7 +599,6 @@ def test_ci_targets_require_absolute_evidence_dir_and_preserve_xml_on_check_fail
     [
         "test",
         "test-fast",
-        "check-code",
         "ci-python",
         "ci-typescript",
         "hook-pre-push-fast",
@@ -906,7 +906,6 @@ def assert_policy_and_ci_suite_refs_contract(
     expected_broad = [
         "test",
         "test-fast",
-        "check-code",
         "ci-python",
         "ci-typescript",
     ]
