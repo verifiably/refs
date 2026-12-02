@@ -46,6 +46,15 @@ class Collision:
     detail: str
 
 
+@dataclass(frozen=True)
+class Amendment:
+    """A replacement pattern for an upstream scheme, and the stored pattern it replaces."""
+
+    pattern: str
+    amends: str
+    why: str
+
+
 def _data(name: str) -> bytes:
     path = resources.files("refs") / "data" / name
     try:
@@ -88,7 +97,7 @@ class Registry:
 
     @classmethod
     def default(cls) -> Registry:
-        """The bundled snapshot, refs' shared local schemes, then the named grammars."""
+        """The bundled snapshot, refs' shared local schemes, the amendments, then the named grammars."""
         return _default()
 
     @property
@@ -175,6 +184,25 @@ class Registry:
             schemes[prefix] = replace(scheme, grammar=grammar)
         return Registry(self.version, schemes, self._lookup, self._local)
 
+    def with_amendments(self, amendments: Mapping[str, Amendment]) -> Registry:
+        """A registry whose upstream schemes named in `amendments` carry the replacement pattern (docs/STANDARD.md
+        section 4.4a). Each key is a canonical upstream prefix whose stored pattern is neither null nor refused and
+        equals `amends`; anything else is a data bug (`ValueError`). A replacement outside the dialect is refused."""
+        schemes = dict(self._schemes)
+        for prefix, amendment in amendments.items():
+            scheme = schemes.get(prefix)
+            if scheme is None or prefix in self._local:
+                raise ValueError(f"amendment for {prefix!r}: not a canonical upstream prefix of the registry")
+            if scheme.pattern is None or scheme.refused is not None:
+                raise ValueError(f"amendment for {prefix!r}: the scheme has no stored pattern")
+            if scheme.pattern != amendment.amends:
+                raise ValueError(
+                    f"amendment for {prefix!r}: the stored pattern is {scheme.pattern!r}, not {amendment.amends!r}"
+                )
+            check_pattern(amendment.pattern)
+            schemes[prefix] = replace(scheme, pattern=amendment.pattern)
+        return Registry(self.version, schemes, self._lookup, self._local)
+
     def with_local(self, schemes: Iterable[LocalScheme]) -> Registry:
         """A registry that adds `schemes`; local prefixes are stored lower-cased, like lookups."""
         declared = list(schemes)
@@ -214,6 +242,28 @@ def local_schemes_from_table(table: Mapping[str, Any]) -> list[LocalScheme]:
     return schemes
 
 
+_AMENDMENT_KEYS = ("pattern", "amends", "why")
+
+
+def amendments_from_table(table: Mapping[str, Any]) -> dict[str, Amendment]:
+    """The amendments of `amendments.toml`'s `amendments` table. Each entry holds exactly the string keys
+    `pattern`, `amends` and `why`; anything else is a data bug."""
+    amendments: dict[str, Amendment] = {}
+    for prefix, body in table.items():
+        if not isinstance(body, Mapping):
+            raise ValueError(f"amendment {prefix!r} must be a table")  # noqa: TRY004 - one error type for a bad data file
+        for key in body:
+            if key not in _AMENDMENT_KEYS:
+                raise ValueError(f"amendment {prefix!r} has an unknown key {key!r}")
+        for key in _AMENDMENT_KEYS:
+            if key not in body:
+                raise ValueError(f"amendment {prefix!r} is missing {key!r}")
+            if not isinstance(body[key], str):
+                raise ValueError(f"amendment {prefix!r}: {key!r} must be a string")  # noqa: TRY004
+        amendments[prefix] = Amendment(body["pattern"], body["amends"], body["why"])
+    return amendments
+
+
 _GRAMMAR_KEYS = ("grammar", "revision", "why")
 
 
@@ -245,6 +295,10 @@ def _default() -> Registry:
     upstream = Registry.from_document(json.loads(_data("bioregistry.json")))
     shared = tomllib.loads(_data("local-schemes.toml").decode("utf-8"))["schemes"]
     with_shared = upstream.with_local(local_schemes_from_table(shared))
+    amended = tomllib.loads(_data("amendments.toml").decode("utf-8"))
+    if set(amended) != {"amendments"}:
+        raise ValueError(f"amendments.toml must have exactly one top-level key, 'amendments'; found {sorted(amended)}")
+    with_shared = with_shared.with_amendments(amendments_from_table(amended["amendments"]))
     declared = tomllib.loads(_data("grammars.toml").decode("utf-8"))
     if set(declared) != {"grammars"}:
         raise ValueError(f"grammars.toml must have exactly one top-level key, 'grammars'; found {sorted(declared)}")

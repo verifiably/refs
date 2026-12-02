@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import canonicalize from "canonicalize";
 import { describe, expect, test } from "vitest";
 import { Grammar, LocalScheme, RefsError, Registry } from "../src/index.js";
-import { grammarsFromTable, localSchemesFromTable, readData } from "../src/registry.js";
+import { amendmentsFromTable, grammarsFromTable, localSchemesFromTable, readData } from "../src/registry.js";
 import { loadFixture } from "./fixtures.js";
 
 interface Oracle {
@@ -371,5 +371,56 @@ describe("named grammars", () => {
   test("missing grammars data names the sync recipe", () => {
     const empty = pathToFileURL(`${mkdtempSync(join(tmpdir(), "refs-data-"))}/`);
     expect(() => readData("grammars.toml", empty)).toThrow(/just registry-sync/);
+  });
+});
+
+describe("amendments", () => {
+  const stored = String.raw`^10[^\n][0-9]{2,9}/[^\n]*$`;
+  const ok = { pattern: String.raw`^10\.[0-9]{2,9}(\.[0-9]+)*/[^\n]*$`, amends: stored, why: "w" };
+
+  test("doi accepts a dotted registrant and keeps suffix punctuation", () => {
+    const doi = DEFAULT.scheme("doi");
+    for (const id of ["10.1000/182", "10.1000.10/test", "10.1000.10.2/a(b)<c>;d:e/f"])
+      expect(doi.matches(id)).toBe(true);
+    for (const id of ["10.1000./x", "10.1000..1/x", "10.1/x", "10U1000/x", "10.1000.10"])
+      expect(doi.matches(id)).toBe(false);
+  });
+
+  test("the table is read into amendments", () => {
+    expect(amendmentsFromTable({ doi: ok })).toEqual(new Map([["doi", ok]]));
+  });
+
+  test.each([
+    ["not a table", { doi: "x" }],
+    ["missing why", { doi: { pattern: ok.pattern, amends: ok.amends } }],
+    ["unknown key", { doi: { ...ok, x: 1 } }],
+    ["non-string", { doi: { ...ok, why: 1 } }],
+  ])("the table refuses %s", (_name, table) => {
+    expect(() => amendmentsFromTable(table as Record<string, unknown>)).toThrow(Error);
+  });
+
+  test.each([
+    ["an unknown prefix", { nope: ok }],
+    ["a shared scheme", { figshare: ok }],
+    ["a refused scheme", { vegbank: ok }],
+    ["a stored pattern that differs", { hgnc: ok }],
+    ["a pattern outside the dialect", { doi: { ...ok, pattern: "(?i)x" } }],
+  ])("withAmendments refuses %s", (_name, table) => {
+    expect(() => DEFAULT.withAmendments(amendmentsFromTable(table))).toThrow(Error);
+  });
+
+  test("withAmendments returns a new registry and changes the fingerprint", () => {
+    expect(DEFAULT.withAmendments(new Map()).fingerprint).toBe(DEFAULT.fingerprint);
+    const doc = { version: "v", prefixes: { doi: { name: "D", pattern: stored, uri_format: null, synonyms: [] } } };
+    const plain = Registry.fromDocument(doc);
+    const amended = plain.withAmendments(new Map([["doi", ok]]));
+    expect(amended.fingerprint).not.toBe(plain.fingerprint);
+    expect(plain.scheme("doi").pattern).toBe(stored);
+  });
+
+  test("missing amendments data names the sync recipe", () => {
+    expect(() => readData("amendments.toml", pathToFileURL(`${mkdtempSync(join(tmpdir(), "refs-"))}/`))).toThrow(
+      /just registry-sync/,
+    );
   });
 });

@@ -3,6 +3,7 @@ export { checkPattern, compilePattern } from "./dialect.js";
 export { Curie, GRAMMARS, Grammar, Scheme, type SchemeFields, parseCurie } from "./ids.js";
 export {
   type Collision,
+  type Amendment,
   LocalScheme,
   type LocalSchemeFields,
   Registry,
