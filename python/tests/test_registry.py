@@ -302,3 +302,74 @@ def test_default_loading_refuses_a_grammars_file_with_other_top_level_keys(monke
     )
     with pytest.raises(ValueError, match="grammars"):
         refs.registry._default.__wrapped__()
+
+
+_STORED = r"^10[^\n][0-9]{2,9}/[^\n]*$"
+_AMENDMENT = {"pattern": r"^10\.[0-9]{2,9}(\.[0-9]+)*/[^\n]*$", "amends": _STORED, "why": "w"}
+
+
+def test_doi_accepts_a_dotted_registrant_and_keeps_suffix_punctuation():
+    doi = DEFAULT.scheme("doi")
+    for text in ["10.1000/182", "10.1000.10/test", "10.1000.10.2/a(b)<c>;d:e/f"]:
+        assert doi.matches(text), text
+    for text in ["10.1000./x", "10.1000..1/x", "10.1/x", "10U1000/x", "10.1000.10"]:
+        assert not doi.matches(text), text
+
+
+def test_amendments_table_is_read_into_amendments():
+    from refs import Amendment
+    from refs.registry import amendments_from_table
+
+    assert amendments_from_table({"doi": _AMENDMENT}) == {"doi": Amendment(**_AMENDMENT)}
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        {"doi": "x"},  # not a table
+        {"doi": {"pattern": "^a$", "amends": "^b$"}},  # why missing
+        {"doi": {**_AMENDMENT, "x": 1}},  # unknown key
+        {"doi": {**_AMENDMENT, "why": 1}},  # not a string
+    ],
+)
+def test_amendments_table_refuses(table):
+    from refs.registry import amendments_from_table
+
+    with pytest.raises(ValueError):
+        amendments_from_table(table)
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        {"nope": _AMENDMENT},  # unknown prefix
+        {"figshare": _AMENDMENT},  # a shared scheme
+        {"vegbank": _AMENDMENT},  # a refused scheme
+        {"hgnc": _AMENDMENT},  # the stored pattern differs
+        {"doi": {**_AMENDMENT, "pattern": "(?i)x"}},  # outside the dialect
+    ],
+)
+def test_with_amendments_refuses(table):
+    from refs.registry import amendments_from_table
+
+    with pytest.raises((ValueError, RefsError)):
+        DEFAULT.with_amendments(amendments_from_table(table))
+
+
+def test_with_amendments_returns_a_new_registry_and_changes_the_fingerprint():
+    from refs import Amendment
+
+    assert DEFAULT.with_amendments({}).fingerprint == DEFAULT.fingerprint
+    doc = {"version": "v", "prefixes": {"doi": {"name": "D", "pattern": _STORED, "uri_format": None, "synonyms": []}}}
+    plain = Registry.from_document(doc)
+    amended = plain.with_amendments({"doi": Amendment(**_AMENDMENT)})
+    assert amended.fingerprint != plain.fingerprint
+    assert plain.scheme("doi").pattern == _STORED
+
+
+def test_missing_amendments_data_names_the_sync_recipe(monkeypatch, tmp_path):
+    import refs.registry
+
+    monkeypatch.setattr(refs.registry.resources, "files", lambda _package: tmp_path)
+    with pytest.raises(FileNotFoundError, match="just registry-sync"):
+        refs.registry._data("amendments.toml")

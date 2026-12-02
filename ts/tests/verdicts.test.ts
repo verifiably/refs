@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { parse as parseToml } from "smol-toml";
 import { describe, expect, test } from "vitest";
 import { Registry, compilePattern } from "../src/index.js";
 import { loadFixture } from "./fixtures.js";
@@ -12,6 +13,12 @@ const UPSTREAM = (
   }
 ).prefixes;
 
+const AMENDED = new Set(
+  Object.keys(
+    parseToml(readFileSync(new URL("../../registry/amendments.toml", import.meta.url), "utf-8")).amendments as object,
+  ),
+);
+
 describe("registry pattern verdicts", () => {
   test("the fixture covers exactly the prefixes with a pattern", () => {
     const withPattern = Object.keys(UPSTREAM).filter((p) => UPSTREAM[p].pattern !== null);
@@ -20,8 +27,9 @@ describe("registry pattern verdicts", () => {
 
   test.each(Object.entries(VERDICTS))("%s", (prefix, cases) => {
     const pattern = registry.scheme(prefix).pattern;
-    expect(pattern).toBe(UPSTREAM[prefix].pattern);
-    const re = compilePattern(pattern as string);
+    if (!AMENDED.has(prefix)) expect(pattern).toBe(UPSTREAM[prefix].pattern);
+    // An amended prefix keeps its vendored pattern's verdicts (docs/STANDARD.md section 4.4a).
+    const re = compilePattern(AMENDED.has(prefix) ? (UPSTREAM[prefix].pattern as string) : (pattern as string));
     const wrong = cases.filter(([input, matched]) => re.test(input) !== matched).map(([input]) => input);
     expect(wrong).toEqual([]);
   });

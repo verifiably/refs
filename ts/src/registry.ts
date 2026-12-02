@@ -115,6 +115,45 @@ export function localSchemesFromTable(table: Record<string, unknown>): LocalSche
   });
 }
 
+/** A replacement pattern for an upstream scheme, and the stored pattern it replaces. */
+export interface Amendment {
+  readonly pattern: string;
+  readonly amends: string;
+  readonly why: string;
+}
+
+const AMENDMENT_KEYS = ["pattern", "amends", "why"] as const;
+
+/** The amendments of `amendments.toml`'s `amendments` table. Each entry holds exactly the string keys
+ * `pattern`, `amends` and `why`; anything else is a data bug. */
+export function amendmentsFromTable(table: Record<string, unknown>): Map<string, Amendment> {
+  const amendments = new Map<string, Amendment>();
+  for (const [prefix, body] of Object.entries(table)) {
+    const name = JSON.stringify(prefix);
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      throw new Error(`amendment ${name} must be a table`);
+    }
+    const fields = body as Record<string, unknown>;
+    for (const key of Object.keys(fields)) {
+      if (!(AMENDMENT_KEYS as readonly string[]).includes(key)) {
+        throw new Error(`amendment ${name} has an unknown key ${JSON.stringify(key)}`);
+      }
+    }
+    for (const key of AMENDMENT_KEYS) {
+      if (!(key in fields)) throw new Error(`amendment ${name} is missing ${JSON.stringify(key)}`);
+      if (typeof fields[key] !== "string") {
+        throw new Error(`amendment ${name}: ${JSON.stringify(key)} must be a string`);
+      }
+    }
+    amendments.set(prefix, {
+      pattern: fields.pattern as string,
+      amends: fields.amends as string,
+      why: fields.why as string,
+    });
+  }
+  return amendments;
+}
+
 const GRAMMAR_KEYS = ["grammar", "revision", "why"] as const;
 
 /** The grammars of `grammars.toml`'s `grammars` table. Each entry holds exactly the keys `grammar`
@@ -198,12 +237,21 @@ export class Registry {
     return new Registry(doc.version, schemes, lookup, new Set());
   }
 
-  /** The bundled snapshot, refs' shared local schemes, then the named grammars. */
+  /** The bundled snapshot, refs' shared local schemes, the amendments, then the named grammars. */
   static default(): Registry {
     if (defaultRegistry === undefined) {
       const upstream = Registry.fromDocument(JSON.parse(readData("bioregistry.json")) as RegistryDocument);
       const shared = (parseToml(readData("local-schemes.toml")) as { schemes: Record<string, unknown> }).schemes;
-      const withShared = upstream.withLocal(localSchemesFromTable(shared));
+      const amended = parseToml(readData("amendments.toml")) as Record<string, unknown>;
+      const amendedKeys = Object.keys(amended);
+      if (amendedKeys.length !== 1 || amendedKeys[0] !== "amendments") {
+        throw new Error(
+          `amendments.toml must have exactly one top-level key, "amendments"; found ${JSON.stringify(amendedKeys.sort())}`,
+        );
+      }
+      const withShared = upstream
+        .withLocal(localSchemesFromTable(shared))
+        .withAmendments(amendmentsFromTable(amended.amendments as Record<string, unknown>));
       const declared = parseToml(readData("grammars.toml")) as Record<string, unknown>;
       const keys = Object.keys(declared);
       if (keys.length !== 1 || keys[0] !== "grammars") {
@@ -312,6 +360,31 @@ export class Registry {
         );
       }
       all.set(prefix, new Scheme({ ...scheme, grammar }));
+    }
+    return new Registry(this.version, all, this.lookup, this.local);
+  }
+
+  /** A registry whose upstream schemes named in `amendments` carry the replacement pattern (docs/STANDARD.md
+   * section 4.4a). Each key is a canonical upstream prefix whose stored pattern is neither null nor refused
+   * and equals `amends`; anything else is a data bug. A replacement outside the dialect is refused. */
+  withAmendments(amendments: ReadonlyMap<string, Amendment>): Registry {
+    const all = new Map(this.schemes);
+    for (const [prefix, amendment] of amendments) {
+      const name = JSON.stringify(prefix);
+      const scheme = all.get(prefix);
+      if (scheme === undefined || this.local.has(prefix)) {
+        throw new Error(`amendment for ${name}: not a canonical upstream prefix of the registry`);
+      }
+      if (scheme.pattern === null || scheme.refused !== null) {
+        throw new Error(`amendment for ${name}: the scheme has no stored pattern`);
+      }
+      if (scheme.pattern !== amendment.amends) {
+        throw new Error(
+          `amendment for ${name}: the stored pattern is ${JSON.stringify(scheme.pattern)}, not ${JSON.stringify(amendment.amends)}`,
+        );
+      }
+      checkPattern(amendment.pattern);
+      all.set(prefix, new Scheme({ ...scheme, pattern: amendment.pattern }));
     }
     return new Registry(this.version, all, this.lookup, this.local);
   }

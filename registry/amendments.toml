@@ -1,0 +1,9 @@
+# Amendments: a stored Bioregistry pattern that contradicts the specification it names, replaced by
+# a pattern in the dialect (docs/STANDARD.md section 4.4a). A bridge: the snapshot refresh removes
+# an entry once upstream agrees. `amends` is the stored pattern replaced; loading refuses when the
+# snapshot's differs.
+
+[amendments.doi]
+pattern = '^10\.[0-9]{2,9}(\.[0-9]+)*/[^\n]*$'
+amends = '^10[^\n][0-9]{2,9}/[^\n]*$'
+why = "Bioregistry's doi pattern ^10.\\d{2,9}/.*$ has an unescaped dot and allows one digit group; the DOI Handbook allows a registrant code of several digit groups separated by dots (10.1000.10/test). Grammar only: whether a DOI is registered is the resolver's check"
