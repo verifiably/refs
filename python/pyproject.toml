@@ -27,7 +27,7 @@ core-metadata-version = "2.5"
 packages = ["src/refs"]
 
 [tool.uv.sources]
-verifiably-nodes = { path = "../../nodes/python", editable = true }
+verifiably-nodes = { path = "../.siblings/nodes/python", editable = true }
 
 [tool.pytest.ini_options]
 addopts = "-q"

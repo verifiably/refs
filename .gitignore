@@ -11,6 +11,9 @@ ts/dist/
 .tt/
 # pytest-testmon's per-checkout selection database, rebuilt on demand.
 .testmondata*
+# Sibling checkout links written by `tools/tt link-siblings` during `just setup`;
+# never committed.
+.siblings/
 
 # Each package's copy of registry/, written by `just registry-sync`.
 python/src/refs/data/

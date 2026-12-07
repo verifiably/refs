@@ -13,9 +13,9 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
 
 ## Setup
 
-`just setup` links `../nodes` when the checkout is a git worktree, then refuses a tree
-where `../nodes/python/pyproject.toml` is missing, then copies `registry/` into the packages
-(`just registry-sync`). Run it right after `git worktree add`.
+`just setup` links `nodes` into .siblings/nodes via `tools/tt` link-siblings, checks that
+.siblings/nodes/python/pyproject.toml exists, installs both packages, and copies
+`registry/` into them (`just registry-sync`). Run it right after `git worktree add`.
 
 ## Gates
 

@@ -20,7 +20,7 @@ tt := "python3 tools/tt"
 py_fast_cmd := "(cd python && uv run --frozen pytest --testmon --junitxml=\"${TT_JUNIT_DIR:?run through tt}/pytest.xml\")"
 py_test_cmd := "(cd python && uv run --frozen pytest --junitxml=\"${TT_JUNIT_DIR:?run through tt}/pytest.xml\")"
 py_check_cmd := "(cd python && uv run --frozen ruff check . && uv run --frozen pyright src)"
-py_setup_cmd := "(cd python && uv sync --frozen)"
+py_setup_cmd := "(cd python && uv sync --frozen --reinstall-package verifiably-nodes)"
 
 ts_fast_cmd := "(cd ts && npm test -- --changed --passWithNoTests)"
 ts_test_cmd := "(cd ts && npm test -- --reporter=default --reporter=junit --outputFile.junit=\"${TT_JUNIT_DIR:?run through tt}/vitest.xml\")"
@@ -47,9 +47,9 @@ registry_sync_cmd := "(for d in " + registry_dirs + "; do mkdir -p $d && rm -f $
 registry_check_cmd := "(want=$(cd registry && sha256sum -- *); for d in " + registry_dirs + "; do have=$(cd $d 2>/dev/null && sha256sum -- *); [ \"$have\" = \"$want\" ] || { echo \"registry-check: $d does not match registry/; run just registry-sync\" >&2; exit 1; }; done)"
 
 # What a fresh checkout or worktree needs before the suite can run. Sibling path
-# dependencies (../nodes) resolve against the physical checkout dir. In a task worktree
-# that dir is under WORK_ROOT, so link the main checkout's sibling there. Idempotent.
-setup_cmd := "common=\"$(git rev-parse --git-common-dir)\"; if [ \"$common\" != \".git\" ]; then main=\"$(cd \"$common/..\" && pwd -P)\"; target=\"$main/../nodes\"; link=\"../nodes\"; if [ -L \"$link\" ] && [ \"$(readlink \"$link\")\" = \"$target\" ]; then :; elif [ -e \"$link\" ]; then echo \"setup: $link exists and is not a link to $target\" >&2; exit 1; else ln -s \"$target\" \"$link\"; fi; fi; test -f ../nodes/python/pyproject.toml || { echo \"setup: ../nodes/python/pyproject.toml not found; clone nodes beside this checkout\" >&2; exit 1; }"
+# dependencies resolve through in-tree `.siblings/nodes` created by `tools/tt link-siblings`
+# (tasks registry locally, beside-checkout in CI/clones). Idempotent.
+setup_cmd := "python3 tools/tt link-siblings nodes && test -f .siblings/nodes/python/pyproject.toml"
 
 # Broad policy and hosted evidence interfaces. Keep CI ref coverage undeclared until activation.
 check_hygiene_cmd := "python3 tools/ops-check && python3 tools/ops-docs check && " + registry_check_cmd + " && tasks check"

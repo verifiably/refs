@@ -20,7 +20,7 @@ Not published to PyPI or npm yet. A consumer takes a path dependency on a checko
 this repository: `python/` is the distribution `verifiably-refs` (import `refs`), `ts/`
 is `@verifiably/refs`. Both depend on the sibling `nodes` checkout.
 
-`just setup` links `../nodes` when the checkout is a git worktree, installs both
+`just setup` links `nodes` into .siblings/nodes via `tools/tt` link-siblings, installs both
 packages and copies `registry/` into them. A fresh clone also runs
 `git config core.hooksPath .githooks`. Checkout-local `.tt.toml` disables automatic
 broad checks (`just test-fast`, `just test`) so local `just check` and `just gate`

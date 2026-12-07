@@ -59,6 +59,8 @@ jobs:
           } > "$evidence_dir/module-inventory.txt"
       - name: Populate package registry copies
         run: just registry-sync
+      - name: Link sibling checkouts
+        run: python3 tools/tt link-siblings nodes
       - name: Install Python dependencies
         run: (cd python && uv sync --frozen)
       - name: Run Python suite, portable hygiene, and static checks
@@ -143,6 +145,8 @@ jobs:
         run: npm ci && npm run build
       - name: Populate package registry copies
         run: just registry-sync
+      - name: Link sibling checkouts
+        run: python3 tools/tt link-siblings nodes
       - name: Install TypeScript dependencies
         run: (cd ts && npm ci)
       - name: Run TypeScript suite, portable hygiene, and static checks

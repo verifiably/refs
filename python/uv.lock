@@ -494,7 +494,7 @@ wheels = [
 [[package]]
 name = "verifiably-nodes"
 version = "0.2.0"
-source = { editable = "../../nodes/python" }
+source = { editable = "../.siblings/nodes/python" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -538,7 +538,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.0" },
     { name = "rfc8785", specifier = ">=0.1.4,<0.2" },
-    { name = "verifiably-nodes", editable = "../../nodes/python" },
+    { name = "verifiably-nodes", editable = "../.siblings/nodes/python" },
 ]
 
 [package.metadata.requires-dev]
