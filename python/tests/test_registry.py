@@ -316,6 +316,20 @@ def test_doi_accepts_a_dotted_registrant_and_keeps_suffix_punctuation():
         assert not doi.matches(text), text
 
 
+def test_uniprot_isoform_accepts_isoforms_and_refuses_bare_accessions_and_noise():
+    isoform = DEFAULT.scheme("uniprot.isoform")
+    for text in [
+        "P04217-2", "Q9Y6K9-1", "A6NFY7-2", "B0YJ81-1", "A8K830-4",
+        "A0A024RBG1-2", "A0A0K2S4Q6-2", "A6NFY7-12",
+    ]:
+        assert isoform.matches(text), text
+    for text in [
+        "A6NFY7", "P04217", "A0A024RBG1", "P0, ,1-2", ",0A, ,0",
+        "P0A024RBG1-2", "A6NFY7-", "P04217-1-2", "P04217-٢", "A6NFY7-2\n",
+    ]:
+        assert not isoform.matches(text), text
+
+
 def test_amendments_table_is_read_into_amendments():
     from refs import Amendment
     from refs.registry import amendments_from_table
