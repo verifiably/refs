@@ -31,8 +31,8 @@ Named grammars and the checks are exported from `refs` too: `Grammar`, `check_uc
 document and collection), `check_release` and `check_reference` (the release rule and the
 reference check, which resolves a `ucum:` code against the table for its release).
 `load_ucum_essence(path)` reads a held `ucum-essence.xml` into a `UcumTable` (tier 3,
-Python only); refs ships no UCUM or QUDT content. `qudt.unit` is a bridge scheme: its
-names are checked for shape only, and membership in a QUDT release is the holder's check.
+Python only); refs ships no UCUM or QUDT content. Bioregistry gives `qudt.unit`
+no pattern, so any non-empty name parses, and membership in a QUDT release is the holder's check.
 `refs.rewrite` (`rewrite`, `samples`) is vendoring tooling, outside the parity contract.
 
 `Registry.default()` is the bundled Bioregistry snapshot plus refs' shared local schemes.

@@ -764,6 +764,14 @@
    "upstream_pattern": "^[0-9]{10}$",
    "uri_format": "https://amzn.com/$1"
   },
+  "asmo": {
+   "name": "Atomistic Simulation Methods Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://purls.helmholtz-metadaten.de/asmo/$1"
+  },
   "asrp": {
    "name": "Arabidopsis Small RNA Project",
    "pattern": null,
@@ -882,6 +890,14 @@
    "upstream_pattern": "^[1-9]\\d*$",
    "uri_format": "https://www.authorea.com/users/$1"
   },
+  "b59": {
+   "name": "barnard59",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://barnard59.zazuko.com/vocab#$1"
+  },
   "babelon": {
    "name": "Babelon",
    "pattern": "^[a-z][a-z0-9_]+[a-z0-9]$",
@@ -954,7 +970,7 @@
    "rules": [],
    "synonyms": [],
    "upstream_pattern": null,
-   "uri_format": "https://w3id.org/emmo/domain/battery#battery_$1"
+   "uri_format": "https://big-map.github.io/BattINFO/ontology/BattINFO#$1"
   },
   "bcio": {
    "name": "The Behaviour Change Intervention Ontology",
@@ -995,6 +1011,14 @@
    "synonyms": [],
    "upstream_pattern": "^\\d{4}$",
    "uri_format": "https://bcrj.org.br/pesquisa/?search=$1"
+  },
+  "bdfo": {
+   "name": "Battery Data Format Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/battery-data-alliance/ontology/battery-data-format#$1"
   },
   "bdgp.est": {
    "name": "Berkeley Drosophila Genome Project EST database",
@@ -1256,7 +1280,7 @@
    "uri_format": "https://thebiogrid.org/interaction/$1"
   },
   "biokc": {
-   "name": "BioKC",
+   "name": "Biological Knowledge Curation fact",
    "pattern": "^bkc[0-9]*$",
    "rules": [],
    "synonyms": [],
@@ -1720,6 +1744,14 @@
    "upstream_pattern": null,
    "uri_format": "https://w3id.org/bot#$1"
   },
+  "bpco": {
+   "name": "Battery Production and Characterization Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://purl.org/bpco#$1"
+  },
   "bpdb": {
    "name": "Bio-Pesticides DataBase",
    "pattern": "^[0-9]+$",
@@ -1851,6 +1883,14 @@
    "synonyms": [],
    "upstream_pattern": null,
    "uri_format": "http://bimerr.iot.linkeddata.es/def/building#$1"
+  },
+  "bvco": {
+   "name": "Battery Value Chain Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://bvco.ontology.link/BVCO_$1"
   },
   "bykdb": {
    "name": "Bacterial Tyrosine Kinase Database",
@@ -2424,6 +2464,14 @@
    "upstream_pattern": null,
    "uri_format": "https://www.tno.nl/agrifood/ontology/common-greenhouse-ontology#$1"
   },
+  "chameo": {
+   "name": "Characterisation Methodology Domain Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/emmo/domain/characterisation-methodology/chameo#$1"
+  },
   "chebi": {
    "name": "Chemical Entities of Biological Interest",
    "pattern": "^[0-9]+$",
@@ -2433,7 +2481,8 @@
    "synonyms": [
     "CHEBI",
     "CHEBIID",
-    "ChEBI"
+    "ChEBI",
+    "chebio"
    ],
    "upstream_pattern": "^\\d+$",
    "uri_format": "http://purl.obolibrary.org/obo/CHEBI_$1"
@@ -2562,6 +2611,16 @@
    "upstream_pattern": "^CHEMBL\\d+$",
    "uri_format": "https://www.ebi.ac.uk/chembl/id_lookup/$1"
   },
+  "chembl.assay": {
+   "name": "ChEMBL assay",
+   "pattern": "^CHEMBL[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^CHEMBL\\d+$",
+   "uri_format": null
+  },
   "chembl.cell": {
    "name": "ChEMBL database of bioactive drug-like small molecules - Cell lines section",
    "pattern": "^CHEMBL[0-9]+$",
@@ -2625,7 +2684,7 @@
    "uri_format": "http://cdb.ics.uci.edu/cgibin/ChemicalDetailWeb.py?chemical_id=$1"
   },
   "chemfont.chemical": {
-   "name": "ChemFOnt Chemical",
+   "name": "ChemFOnt chemical",
    "pattern": "^CFc[0-9]{9}$",
    "rules": [
     "digit-class"
@@ -2736,7 +2795,7 @@
     "Chemspider"
    ],
    "upstream_pattern": "^\\d+$",
-   "uri_format": "http://www.chemspider.com/Chemical-Structure.$1.html"
+   "uri_format": "https://www.chemspider.com/$1"
   },
   "chemsynthesis": {
    "name": "ChemSynthesis",
@@ -3031,6 +3090,50 @@
    "upstream_pattern": "^(cl|tum)\\d+$",
    "uri_format": "http://bioinformatics.hsanmartino.it/hypercldb/$1.html"
   },
+  "cleavageatlas": {
+   "name": "Cleavage Atlas",
+   "pattern": "^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})(-[0-9]+)?_[1-9][0-9]*$",
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": "^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})(-[0-9]+)?_[1-9][0-9]*$",
+   "uri_format": "https://cleavageatlas.com/site/$1"
+  },
+  "climoo.picco": {
+   "name": "ClimOO - Plastics Interconnecting with Climate Change Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://www.w3id.org/climoo/climoo-picco#$1"
+  },
+  "climoo.piccomela": {
+   "name": "ClimOO - Plastics Interconnecting with Climate Change Ontology - mela module",
+   "pattern": "^[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+$",
+   "uri_format": "https://www.w3id.org/climoo/climoo-piccomela#ClimOO_$1"
+  },
+  "climoo.plastico": {
+   "name": "ClimOO - Plastic Ontology",
+   "pattern": "^[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+$",
+   "uri_format": "https://www.w3id.org/climoo/climoo-plastico#ClimOO_$1"
+  },
+  "climoo.sdc2": {
+   "name": "ClimOO - Sustainable Development and Climate Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://www.w3id.org/climoo/climoo-sdc2#$1"
+  },
   "clingen.affiliation": {
    "name": "ClinGen Clinical Genome Expert Panel",
    "pattern": null,
@@ -3142,12 +3245,14 @@
    "uri_format": "http://purl.obolibrary.org/obo/CLO_$1"
   },
   "cls": {
-   "name": "Cell Lines Service",
-   "pattern": null,
-   "rules": [],
+   "name": "Cytion catalog",
+   "pattern": "^[0-9]{6}$",
+   "rules": [
+    "digit-class"
+   ],
    "synonyms": [],
-   "upstream_pattern": null,
-   "uri_format": "https://www.cytion.com/$1"
+   "upstream_pattern": "^\\d{6}$",
+   "uri_format": "https://cytion.com/search?q=$1"
   },
   "clyh": {
    "name": "Clytia hemisphaerica Development and Anatomy Ontology",
@@ -3179,6 +3284,14 @@
    "upstream_pattern": "^\\d+$",
    "uri_format": "https://cmecscatalog.org/cmecs/classification/unit/$1.html"
   },
+  "cmeo": {
+   "name": "Clinical Metadata Exploration Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://purl.obolibrary.org/obo/CMEO_$1"
+  },
   "cmo": {
    "name": "Clinical measurement ontology",
    "pattern": "^[0-9]{7}$",
@@ -3189,15 +3302,49 @@
    "upstream_pattern": "^\\d{7}$",
    "uri_format": "http://purl.obolibrary.org/obo/CMO_$1"
   },
-  "cmpo": {
-   "name": "Cellular Microscopy Phenotype Ontology",
-   "pattern": "^[0-9]{7}$",
+  "cms.bfd.codesystem": {
+   "name": "CMS Beneficiary FHIR Data Code System",
+   "pattern": "^[a-z]+(-[a-z]+)*$",
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": "^[a-z]+(-[a-z]+)*$",
+   "uri_format": "https://bluebutton.cms.gov/resources/codesystem/$1"
+  },
+  "cms.bfd.identifier": {
+   "name": "CMS Beneficiary FHIR Data Identifier System",
+   "pattern": "^[a-z]+(-[a-z]+)*$",
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": "^[a-z]+(-[a-z]+)*$",
+   "uri_format": "https://bluebutton.cms.gov/resources/identifier/$1"
+  },
+  "cms.ccw": {
+   "name": "CMS Chronic Conditions Data Warehouse Variable",
+   "pattern": "^[a-z][a-z0-9_]*$",
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": "^[a-z][a-z0-9_]*$",
+   "uri_format": "https://bluebutton.cms.gov/resources/variables/$1"
+  },
+  "cms.fiss": {
+   "name": "CMS Fiscal Intermediary Shared System Variable",
+   "pattern": "^[a-z][a-z0-9_\\-]*$",
    "rules": [
-    "digit-class"
+    "class-dash"
    ],
    "synonyms": [],
-   "upstream_pattern": "^\\d{7}$",
-   "uri_format": "http://www.ebi.ac.uk/cmpo/CMPO_$1"
+   "upstream_pattern": "^[a-z][a-z0-9_-]*$",
+   "uri_format": "https://bluebutton.cms.gov/resources/variables/fiss/$1"
+  },
+  "cms.mcs": {
+   "name": "CMS Multi-Carrier System Variable",
+   "pattern": "^[a-z][a-z0-9_\\-]*$",
+   "rules": [
+    "class-dash"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^[a-z][a-z0-9_-]*$",
+   "uri_format": "https://bluebutton.cms.gov/resources/variables/mcs/$1"
   },
   "cncb.gwh": {
    "name": "CNCB Genome Warehouse",
@@ -4314,6 +4461,30 @@
    "upstream_pattern": "^CTRI/\\d{4}/\\d{2,3}/\\d+$",
    "uri_format": "https://trialsearch.who.int/Trial2.aspx?TrialID=$1"
   },
+  "cube.meta": {
+   "name": "Cube Schema meta data extension",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://cube.link/meta/$1"
+  },
+  "cube.relation": {
+   "name": "Cube Schema relation vocabulary",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://cube.link/relation/$1"
+  },
+  "cube.schema": {
+   "name": "Cube schema",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://cube.link/$1"
+  },
   "cutg": {
    "name": "Codon Usage Tabulated from GenBank",
    "pattern": null,
@@ -4612,7 +4783,9 @@
    "name": "DBPedia Property",
    "pattern": null,
    "rules": [],
-   "synonyms": [],
+   "synonyms": [
+    "dbpprop"
+   ],
    "upstream_pattern": null,
    "uri_format": "http://dbpedia.org/property/$1"
   },
@@ -5227,7 +5400,7 @@
    "uri_format": "https://dialnet.unirioja.es/servlet/revista?codigo=$1"
   },
   "dicom": {
-   "name": "Healthcare metadata - DICOM ontology",
+   "name": "Digital Imaging and Communications in Medicine ontology",
    "pattern": "^[0-9]+$",
    "rules": [
     "digit-class"
@@ -5317,6 +5490,14 @@
    "synonyms": [],
    "upstream_pattern": "^\\d{6}$",
    "uri_format": "https://www.tib.eu/digitrubber#DIGITRUBBER_$1"
+  },
+  "dio-odi": {
+   "name": "Digital Identity Optimization and Ontology of Digital Identity Reference Vocabulary",
+   "pattern": "^[A-Z][A-Za-z0-9]*$",
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": "^[A-Z][A-Za-z0-9]*$",
+   "uri_format": "https://vocab.danielberanek.cz/dio-odi/#$1"
   },
   "dip": {
    "name": "Database of Interacting Proteins",
@@ -5425,12 +5606,12 @@
   },
   "docid": {
    "name": "Digical Object Container Identifier",
-   "pattern": null,
+   "pattern": "^20\\.500\\.14351\\/[a-zA-Z0-9]+$",
    "rules": [],
    "synonyms": [
     "DOCiD"
    ],
-   "upstream_pattern": null,
+   "upstream_pattern": "^20\\.500\\.14351\\/[a-zA-Z0-9]+$",
    "uri_format": "https://docid.africapidalliance.org/docid/$1"
   },
   "dockerhub.repo": {
@@ -5793,7 +5974,7 @@
    "uri_format": "https://www.datascienceontology.org/concept/$1"
   },
   "dsw": {
-   "name": "Darwin-SW",
+   "name": "Darwin Semantic Web Ontology",
    "pattern": null,
    "rules": [],
    "synonyms": [],
@@ -5819,6 +6000,14 @@
    "synonyms": [],
    "upstream_pattern": "^\\d{7}$",
    "uri_format": "http://purl.obolibrary.org/obo/DUO_$1"
+  },
+  "duv": {
+   "name": "Dataset Usage Vocabulary",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://www.w3.org/ns/duv#$1"
   },
   "dwc": {
    "name": "Darwin Core Terms",
@@ -6379,6 +6568,22 @@
    "upstream_pattern": null,
    "uri_format": "http://emmo.info/emmo#EMMO_$1"
   },
+  "emmo.battery": {
+   "name": "EMMO Battery Domain Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/emmo/domain/battery#battery_$1"
+  },
+  "emmo.battery-testing": {
+   "name": "Battery Testing Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://w3id.org/emmo-bto/bto#$1"
+  },
   "emmo.cif": {
    "name": "Crystallographic Information Framework",
    "pattern": null,
@@ -6386,6 +6591,24 @@
    "synonyms": [],
    "upstream_pattern": null,
    "uri_format": "http://emmo.info/emmo/cif-core#$1"
+  },
+  "emmo.electrochemistry": {
+   "name": "EMMO Electrochemistry Domain Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/emmo/domain/electrochemistry#electrochemistry_$1"
+  },
+  "emmo.magnetic-materials": {
+   "name": "Magnetic Materials Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [
+    "magmo"
+   ],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/emmo/domain/magnetic-materials#MagMO_$1"
   },
   "emolecules": {
    "name": "Reaxys eMolecules",
@@ -6869,6 +7092,14 @@
    "upstream_pattern": "^\\d{4}\\-\\d{6}\\-\\d{2}$",
    "uri_format": "https://www.clinicaltrialsregister.eu/ctr-search/search?query=$1"
   },
+  "eudpp.battery": {
+   "name": "EU DPP Battery Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/eudpp/battery#$1"
+  },
   "eugenes": {
    "name": "Eukaryotic Genes",
    "pattern": null,
@@ -7020,7 +7251,7 @@
    "uri_format": "http://purl.obolibrary.org/obo/ExO_$1"
   },
   "fabio": {
-   "name": "FaBiO, the FRBR-aligned Bibliographic Ontology",
+   "name": "The FRBR-aligned Bibliographic Ontology",
    "pattern": null,
    "rules": [],
    "synonyms": [],
@@ -7054,6 +7285,14 @@
    "synonyms": [],
    "upstream_pattern": null,
    "uri_format": "https://w3id.org/fair/principles/terms/$1"
+  },
+  "fairmap": {
+   "name": "FAIR Mappings Schema",
+   "pattern": "^[a-zA-Z][a-zA-Z0-9_]+$",
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": "^[a-zA-Z][a-zA-Z0-9_]+$",
+   "uri_format": "https://w3id.org/fair-map/$1"
   },
   "fairmdlipids": {
    "name": "FAIRMD Lipids",
@@ -7519,6 +7758,14 @@
    "upstream_pattern": "^[0-9]{8}$",
    "uri_format": "http://purl.obolibrary.org/obo/FOODON_$1"
   },
+  "formats": {
+   "name": "File Formats",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://www.w3.org/ns/formats/$1"
+  },
   "fossilworks.journal": {
    "name": "Fossilworks Journal",
    "pattern": "^[0-9]+$",
@@ -7548,6 +7795,14 @@
    "synonyms": [],
    "upstream_pattern": "^\\d{7}$",
    "uri_format": "http://purl.obolibrary.org/obo/FOVT_$1"
+  },
+  "fpbase": {
+   "name": "Fluorescent Protein Database",
+   "pattern": "^[A-HJ-Z1-9]{5}$",
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": "^[A-HJ-Z1-9]{5}$",
+   "uri_format": "https://www.fpbase.org/protein/$1"
   },
   "fplx": {
    "name": "FamPlex",
@@ -8080,7 +8335,9 @@
    "name": "GeoSPARQL",
    "pattern": null,
    "rules": [],
-   "synonyms": [],
+   "synonyms": [
+    "ogcgs"
+   ],
    "upstream_pattern": null,
    "uri_format": "http://www.opengis.net/ont/geosparql#$1"
   },
@@ -8088,7 +8345,9 @@
    "name": "GeoSPARQL Function",
    "pattern": null,
    "rules": [],
-   "synonyms": [],
+   "synonyms": [
+    "ogcgsf"
+   ],
    "upstream_pattern": null,
    "uri_format": "http://www.opengis.net/def/function/geosparql/$1"
   },
@@ -8096,7 +8355,9 @@
    "name": "GeoSPARQL Rule",
    "pattern": null,
    "rules": [],
-   "synonyms": [],
+   "synonyms": [
+    "ogcgsr"
+   ],
    "upstream_pattern": null,
    "uri_format": "http://www.opengis.net/def/rule/geosparql/$1"
   },
@@ -9550,6 +9811,14 @@
    "upstream_pattern": "^\\d{7}$",
    "uri_format": "http://purl.obolibrary.org/obo/HOM_$1"
   },
+  "homba": {
+   "name": "Harmonized Ontology of Mammalian Brain Anatomy",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
   "homd.seq": {
    "name": "HOMD Sequence Metainformation",
    "pattern": "^SEQF[0-9]+(?:\\.[0-9]+)?$",
@@ -10151,12 +10420,12 @@
   },
   "idpo": {
    "name": "Intrinsically Disordered Proteins Ontology",
-   "pattern": "^[0-9]{5}$",
+   "pattern": "^[0-9]{7}$",
    "rules": [
     "digit-class"
    ],
    "synonyms": [],
-   "upstream_pattern": "^\\d{5}$",
+   "upstream_pattern": "^\\d{7}$",
    "uri_format": "https://www.disprot.org/idpo/IDPO:$1"
   },
   "idr": {
@@ -10506,7 +10775,7 @@
    "uri_format": "https://w3id.org/inbio#_$1"
   },
   "inchi": {
-   "name": "InChI",
+   "name": "International Chemical Identifier",
    "pattern": "^InChI=1S?\\/[A-Za-z0-9.]+(\\+[0-9]+)?(\\/[cnpqbtmsih][A-Za-z0-9\\-+(),/?;.]+)*$",
    "rules": [
     "class-escape",
@@ -10726,6 +10995,14 @@
    "upstream_pattern": null,
    "uri_format": "http://purl.jp/bio/4/id/$1"
   },
+  "iochem": {
+   "name": "ioChem-BD Schema",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://purl.org/iochem/$1"
+  },
   "iofcore": {
    "name": "Industrial Ontology Foundry (IOF) Core Ontology",
    "pattern": null,
@@ -10751,6 +11028,14 @@
    "synonyms": [],
    "upstream_pattern": null,
    "uri_format": "http://purl.oclc.org/NET/UNIS/fiware/iot-lite#$1"
+  },
+  "ipfs": {
+   "name": "Interplanetary Filesystem",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://ipfs.io/ipfs/$1"
   },
   "ipni.author": {
    "name": "International Plant Names Index author",
@@ -11043,7 +11328,7 @@
    "uri_format": "http://www.jcm.riken.go.jp/cgi-bin/jcm/jcm_number?JCM=$1"
   },
   "jcrb": {
-   "name": "JRBC Cell Bank",
+   "name": "Japanese Collection of Research Bioresources Cell Bank",
    "pattern": "^(JCRB|KURB|NIHS)[0-9]+$",
    "rules": [
     "digit-class"
@@ -12480,7 +12765,7 @@
    ],
    "synonyms": [],
    "upstream_pattern": "^MSV\\d+$",
-   "uri_format": "https://www.omicsdi.org/dataset/massive/$1"
+   "uri_format": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=$1"
   },
   "mastodon": {
    "name": "Mastodon",
@@ -12493,6 +12778,14 @@
    "synonyms": [],
    "upstream_pattern": "^[A-Za-z0-9_]+([A-Za-z0-9_\\.]+[A-Za-z0-9_]+)?@[\\d\\w\\.\\-]+[0-9a-z]+$",
    "uri_format": "https://fedirect.toolforge.org/?id=$1"
+  },
+  "math": {
+   "name": "Math Vocabulary",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://www.w3.org/2000/10/swap/math#$1"
   },
   "mathalgodb": {
    "name": "Algorithm Knowledge Graph Ontology",
@@ -12526,7 +12819,7 @@
    ],
    "synonyms": [],
    "upstream_pattern": "^([A-N,R-Z][0-9][A-Z][A-Z, 0-9][A-Z, 0-9][0-9])_.*|([O,P,Q][0-9][A-Z, 0-9][A-Z, 0-9][A-Z, 0-9][0-9]_.*)|(GAG_.*)|(MULT_.*)|(PFRAG_.*)|(LIP_.*)|(CAT_.*)$",
-   "uri_format": "https://matrixdb.univ-lyon1.fr/association/$1"
+   "uri_format": "https://matrixdb.expasy.org/association/$1"
   },
   "mavedb": {
    "name": "Multiplexed Assays of Variant Effect Database",
@@ -13182,7 +13475,7 @@
     "MIRBASEM"
    ],
    "upstream_pattern": "^MIMAT\\d{7}$",
-   "uri_format": "http://mirbase.org/cgi-bin/mature.pl?mature_acc=$1"
+   "uri_format": "https://mirbase.org/mature/$1"
   },
   "mirex": {
    "name": "mirEX",
@@ -13261,6 +13554,14 @@
    "synonyms": [],
    "upstream_pattern": "^[0-9a-zA-Z\\.\\-\\_]+$",
    "uri_format": "https://www.mlcommons.org/mlc-id/$1"
+  },
+  "mlips": {
+   "name": "An Ontology for Machine Learning Interatomic Potentials",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/mlips#$1"
   },
   "mmdb": {
    "name": "Molecular Modeling Database",
@@ -13898,6 +14199,16 @@
    "synonyms": [],
    "upstream_pattern": null,
    "uri_format": "http://nfdi4earth.de/ontology/$1"
+  },
+  "nace": {
+   "name": "Statistical Classification of Economic Activities in the EU",
+   "pattern": "^[0-9]{2,4}$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d{2,4}$",
+   "uri_format": "http://data.europa.eu/ux2/nace2.1/$1"
   },
   "namerxn": {
    "name": "NameRXN",
@@ -14818,6 +15129,14 @@
    "upstream_pattern": null,
    "uri_format": "https://nmrxiv.org/spectra?compound=$1"
   },
+  "nmrxiv.dataset": {
+   "name": "nmrXiv dataset",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://nmrxiv.org/dataset/$1"
+  },
   "nmrxiv.project": {
    "name": "nmrXiv project",
    "pattern": "^P[0-9]+$",
@@ -15367,6 +15686,14 @@
    "upstream_pattern": null,
    "uri_format": "https://oerschema.org/$1"
   },
+  "ofbo": {
+   "name": "Organic Flow Battery Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://w3id.org/ofbo#OFBO_$1"
+  },
   "og": {
    "name": "Open Graph protocol",
    "pattern": null,
@@ -15701,6 +16028,14 @@
    "upstream_pattern": "^\\d{7}$",
    "uri_format": "https://ontology.iedb.org/ontology/ONTIE_$1"
   },
+  "ontmm": {
+   "name": "Molecular Modelling Project Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
   "ontoavida": {
    "name": "Ontology for Avida digital evolution platform",
    "pattern": "^[0-9]{8}$",
@@ -15728,6 +16063,14 @@
    "synonyms": [],
    "upstream_pattern": "^\\d+$",
    "uri_format": "http://www.ontodm.com/OntoDM-core/OntoDM_$1"
+  },
+  "ontoiochem": {
+   "name": "OntoIochem Core Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://purl.org/iochem/ontoiochem#$1"
   },
   "ontolex": {
    "name": "Lexicon Model for Ontologies",
@@ -16500,6 +16843,16 @@
    "upstream_pattern": "^N:package:[a-z0-9]{8}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{12}$",
    "uri_format": "https://discover.pennsieve.io/package/$1"
   },
+  "pepbankio": {
+   "name": "PepBank",
+   "pattern": "^PEP-[0-9]{6}$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^PEP-\\d{6}$",
+   "uri_format": "https://pepbank.io/p/$1/studies"
+  },
   "pephub": {
    "name": "PEPhub",
    "pattern": "^[A-Za-z0-9_\\-]+(/[A-Za-z0-9_\\-]+)?$",
@@ -17005,6 +17358,14 @@
    "upstream_pattern": "^\\d+$",
    "uri_format": "http://localhost/plosthes.2017-1#$1"
   },
+  "plsmo": {
+   "name": "Plasma Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://plasma-mds.org/ontology/plasma-o/PLSMO_$1"
+  },
   "pmads": {
    "name": "PMADS",
    "pattern": "^acc[0-9]{4}$",
@@ -17415,6 +17776,30 @@
    "upstream_pattern": "^\\d+$",
    "uri_format": "http://idp1.force.cs.is.nagoya-u.ac.jp/pscdb/$1.html"
   },
+  "psdi.dcatext": {
+   "name": "PSDI DCAT extension",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://metadata.psdi.ac.uk/psdi-dcat-ext#$1"
+  },
+  "psdi.voc": {
+   "name": "PSDI vocabulary",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://metadata.psdi.ac.uk/psdi-voc#$1"
+  },
+  "psdi.vocsubject": {
+   "name": "PSDI subject vocabulary",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://metadata.psdi.ac.uk/psdi-voc-subject#$1"
+  },
   "psdo": {
    "name": "Performance Summary Display Ontology",
    "pattern": "^[0-9]{7}$",
@@ -17477,8 +17862,26 @@
    "upstream_pattern": null,
    "uri_format": "https://www.w3.org/2009/pointers#$1"
   },
+  "pubchem.anatomy": {
+   "name": "PubChem anatomy",
+   "pattern": "^[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+$",
+   "uri_format": null
+  },
+  "pubchem.author": {
+   "name": "PubChem author",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
   "pubchem.bioassay": {
-   "name": "PubChem-bioassay",
+   "name": "PubChem bioassay",
    "pattern": "^[0-9]+$",
    "rules": [
     "digit-class"
@@ -17491,7 +17894,7 @@
    "uri_format": "https://pubchem.ncbi.nlm.nih.gov/bioassay/$1"
   },
   "pubchem.cell": {
-   "name": "PubChem Cell Line",
+   "name": "PubChem cell line",
    "pattern": "^[0-9]+$",
    "rules": [
     "digit-class"
@@ -17501,7 +17904,7 @@
    "uri_format": "https://pubchem.ncbi.nlm.nih.gov/cell/$1"
   },
   "pubchem.classification": {
-   "name": "PubChem Classification",
+   "name": "PubChem classification",
    "pattern": "^[0-9]+$",
    "rules": [
     "digit-class"
@@ -17527,8 +17930,42 @@
    "upstream_pattern": "^\\d+$",
    "uri_format": "https://pubchem.ncbi.nlm.nih.gov/compound/$1"
   },
+  "pubchem.conserveddomain": {
+   "name": "PubChem conserved domain",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.cooccurrence": {
+   "name": "PubChem co-occurrence",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.descriptor": {
+   "name": "PubChem descriptor",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.disease": {
+   "name": "PubChem disease",
+   "pattern": "^[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+$",
+   "uri_format": null
+  },
   "pubchem.element": {
-   "name": "PubChem Element",
+   "name": "PubChem element",
    "pattern": "^[0-9]+$",
    "rules": [
     "digit-class"
@@ -17537,8 +17974,84 @@
    "upstream_pattern": "^\\d+$",
    "uri_format": "https://pubchem.ncbi.nlm.nih.gov/element/$1"
   },
+  "pubchem.endpoint": {
+   "name": "PubChem endpoint",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.grant": {
+   "name": "PubChem grant",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.journal": {
+   "name": "PubChem journal",
+   "pattern": "^[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+$",
+   "uri_format": null
+  },
+  "pubchem.measuregroup": {
+   "name": "PubChem measure group",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.organization": {
+   "name": "PubChem organization",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.pathway": {
+   "name": "PubChem pathway",
+   "pattern": "^[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+$",
+   "uri_format": null
+  },
+  "pubchem.protein": {
+   "name": "PubChem protein",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.reference": {
+   "name": "PubChem reference",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.source": {
+   "name": "PubChem source",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
   "pubchem.substance": {
-   "name": "PubChem-substance",
+   "name": "PubChem substance",
    "pattern": "^[0-9]+$",
    "rules": [
     "digit-class"
@@ -17548,6 +18061,22 @@
    ],
    "upstream_pattern": "^\\d+$",
    "uri_format": "https://pubchem.ncbi.nlm.nih.gov/substance/$1"
+  },
+  "pubchem.synonym": {
+   "name": "PubChem synonym",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
+  },
+  "pubchem.vocabulary": {
+   "name": "PubChem Vocabulary",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://rdf.ncbi.nlm.nih.gov/pubchem/vocabulary.owl#$1"
   },
   "publons.publication": {
    "name": "Publons publication",
@@ -17630,7 +18159,7 @@
    "uri_format": "http://proteomecentral.proteomexchange.org/cgi/GetDataset?ID=$1"
   },
   "pypi": {
-   "name": "PyPI",
+   "name": "Python Package Index",
    "pattern": "^[a-zA-Z_][a-zA-Z0-9\\-_]+$",
    "rules": [],
    "synonyms": [],
@@ -17682,6 +18211,70 @@
    "synonyms": [],
    "upstream_pattern": null,
    "uri_format": "http://qudt.org/schema/qudt#$1"
+  },
+  "qudt.constant": {
+   "name": "QUDT VOCAB Physical Constants Release 3.2.1",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/constant/$1"
+  },
+  "qudt.currency": {
+   "name": "QUDT VOCAB Currency Units Release 3.0.0",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/currency/$1"
+  },
+  "qudt.dimensionvector": {
+   "name": "QUDT VOCAB Dimension Vectors Release 3.2.1",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/dimensionvector/$1"
+  },
+  "qudt.discipline": {
+   "name": "QUDT Disciplines Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/discipline/$1"
+  },
+  "qudt.prefix": {
+   "name": "QUDT VOCAB Decimal Prefixes",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/prefix/$1"
+  },
+  "qudt.quantitykind": {
+   "name": "QUDT Quantity Kind Vocabulary",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/quantitykind/$1"
+  },
+  "qudt.sou": {
+   "name": "QUDT VOCAB Systems of Units Release 3.2.1",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/sou/$1"
+  },
+  "qudt.unit": {
+   "name": "QUDT VOCAB Units of Measure",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://qudt.org/vocab/unit/$1"
   },
   "radiomics": {
    "name": "Radiomics Ontology",
@@ -18302,6 +18895,14 @@
    "upstream_pattern": "^RPCEC\\d+$",
    "uri_format": "https://rpcec.sld.cu/en/trials/$1"
   },
+  "rr": {
+   "name": "RDB to RDF Mapping Language Schema",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://www.w3.org/ns/r2rml#$1"
+  },
   "rrid": {
    "name": "Research Resource Identification",
    "pattern": "^[a-zA-Z]+[^\\n]+$",
@@ -18386,6 +18987,14 @@
    "upstream_pattern": "^[0-9]{1,7}$",
    "uri_format": "https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm=$1"
   },
+  "sabdab": {
+   "name": "Structural Antibody Database",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://sabdab.opig.stats.ox.ac.uk/sabdab/sabdab2_$1"
+  },
   "sabiork.compound": {
    "name": "SABIO-RK Compound",
    "pattern": "^[0-9]+$",
@@ -18465,7 +19074,7 @@
    "uri_format": "https://saref.etsi.org/core/$1"
   },
   "saref.agri": {
-   "name": "SAREF extension for Agriculture",
+   "name": "SAREF4AGRI: an extension of SAREF for the agriculture and food domain",
    "pattern": null,
    "rules": [],
    "synonyms": [
@@ -18525,7 +19134,7 @@
    "uri_format": "https://saref.etsi.org/saref4ener/$1"
   },
   "saref.environment": {
-   "name": "SAREF extension for environment",
+   "name": "SAREF4ENVI: an extension of SAREF for the environment domain",
    "pattern": null,
    "rules": [],
    "synonyms": [
@@ -18706,6 +19315,16 @@
    "synonyms": [],
    "upstream_pattern": "^[1-9]\\d*$",
    "uri_format": "https://sciprofiles.com/profile/$1"
+  },
+  "sco": {
+   "name": "Sustainability Core Ontology",
+   "pattern": "^[0-9]+$",
+   "rules": [
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+$",
+   "uri_format": "https://www.w3id.org/sco#SCO_$1"
   },
   "scomp": {
    "name": "Selventa Complexes",
@@ -18953,6 +19572,17 @@
    "synonyms": [],
    "upstream_pattern": "^\\d+$",
    "uri_format": "https://swbiodiversity.org/seinet/taxa/index.php?taxon=$1"
+  },
+  "seipid": {
+   "name": "Scholarly Entity International Persistent Identifier Infrastructure",
+   "pattern": "^[0-9]+:[A-Za-z0-9._~\\-]+(:[A-Za-z0-9._~\\-]+)?$",
+   "rules": [
+    "class-dash",
+    "digit-class"
+   ],
+   "synonyms": [],
+   "upstream_pattern": "^\\d+:[A-Za-z0-9._~-]+(:[A-Za-z0-9._~-]+)?$",
+   "uri_format": "https://seipid.com/$1"
   },
   "semapv": {
    "name": "Semantic Mapping Vocabulary",
@@ -19786,6 +20416,22 @@
    "upstream_pattern": "^\\d{7}$",
    "uri_format": "http://www.fairsharing.org/ontology/subject/SRAO_$1"
   },
+  "sre.cpo": {
+   "name": "Chemical Process Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://www.semanticweb.org/lf576/ontologies/2026/7/ChemicalProcessOntology#$1"
+  },
+  "sre.hlo": {
+   "name": "Higher Level Ontology",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "http://www.semanticweb.org/lf576/ontologies/2026/7/HigherLevelOntology#$1"
+  },
   "ssbd.dataset": {
    "name": "System Science of Biological Dynamics dataset",
    "pattern": "^[0-9]+$",
@@ -19887,6 +20533,14 @@
    "synonyms": [],
    "upstream_pattern": "^[A-Za-z][A-Za-z0-9]*$",
    "uri_format": "https://w3id.org/sstim/vocab#$1"
+  },
+  "stat": {
+   "name": "POSIX Statistics Operations",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": "https://www.w3.org/ns/posix/stat#$1"
   },
   "stato": {
    "name": "The Statistical Methods Ontology",
@@ -22852,7 +23506,7 @@
    "rules": [],
    "synonyms": [],
    "upstream_pattern": null,
-   "uri_format": "http://rds.posccaesar.org/ontology/lis14/rdl/$1"
+   "uri_format": "http://rds.posccaesar.org/ontology/lis14/ont/core$1"
   },
   "tib.mat": {
    "name": "Material properties ontology",
@@ -22863,7 +23517,7 @@
    "uri_format": "http://bimerr.iot.linkeddata.es/def/material-properties#$1"
   },
   "tib.mdo": {
-   "name": "Materials Design Ontology - Full",
+   "name": "Materials Design Ontology",
    "pattern": null,
    "rules": [],
    "synonyms": [],
@@ -23369,6 +24023,14 @@
    "synonyms": [],
    "upstream_pattern": null,
    "uri_format": "https://units-of-measurement.org/$1"
+  },
+  "udc": {
+   "name": "Universal Decimal Classification",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [],
+   "upstream_pattern": null,
+   "uri_format": null
   },
   "udsaes.fmi": {
    "name": "Functional Mock-up Interface Ontology",
@@ -23959,7 +24621,9 @@
    "name": "Virtual Contact File",
    "pattern": null,
    "rules": [],
-   "synonyms": [],
+   "synonyms": [
+    "vcard2006"
+   ],
    "upstream_pattern": null,
    "uri_format": "http://www.w3.org/2006/vcard/ns#$1"
   },
@@ -24182,32 +24846,34 @@
    "uri_format": "http://vivoweb.org/ontology/core#$1"
   },
   "vmh.gene": {
-   "name": "VMH Gene",
-   "pattern": "^[0-9]+\\.[0-9]+$",
-   "rules": [],
+   "name": "Virtual Metabolic Human gene",
+   "pattern": "^[a-zA-Z0-9_(_)\\[\\]]+$",
+   "rules": [
+    "class-escape"
+   ],
    "synonyms": [],
-   "upstream_pattern": "^[0-9]+\\.[0-9]+$",
-   "uri_format": "https://www.vmh.life/#gene/$1"
+   "upstream_pattern": "^[a-zA-Z0-9_\\(\\_\\)\\[\\]]+$",
+   "uri_format": "https://www.vmh.life/gene/$1"
   },
   "vmh.metabolite": {
-   "name": "VMH metabolite",
+   "name": "Virtual Metabolic Human metabolite",
    "pattern": "^[a-zA-Z0-9_(_)\\[\\]]+$",
    "rules": [
     "class-escape"
    ],
    "synonyms": [],
    "upstream_pattern": "^[a-zA-Z0-9_\\(\\_\\)\\[\\]]+$",
-   "uri_format": "https://www.vmh.life/#metabolite/$1"
+   "uri_format": "https://www.vmh.life/metabolite/$1"
   },
   "vmh.reaction": {
-   "name": "VMH reaction",
+   "name": "Virtual Metabolic Human reaction",
    "pattern": "^[a-zA-Z0-9_(_)\\[\\]]+$",
    "rules": [
     "class-escape"
    ],
    "synonyms": [],
    "upstream_pattern": "^[a-zA-Z0-9_\\(\\_\\)\\[\\]]+$",
-   "uri_format": "https://www.vmh.life/#reaction/$1"
+   "uri_format": "https://www.vmh.life/reaction/$1"
   },
   "vo": {
    "name": "Vaccine Ontology",
@@ -24556,7 +25222,7 @@
    "uri_format": "http://rdf.webofcode.org/woc/$1"
   },
   "worfdb": {
-   "name": "Worfdb",
+   "name": "Worm ORFeome DataBase",
    "pattern": "^[A-Za-z0-9_]+(\\.[0-9]+)?$",
    "rules": [
     "digit-class",
@@ -25344,12 +26010,22 @@
    "uri_format": "https://www.xenbase.org/entry/$1"
   },
   "xfid": {
-   "name": "xfid",
+   "name": "XframeworkID",
    "pattern": "^XF[A-Z0-9]{8}$",
    "rules": [],
    "synonyms": [],
    "upstream_pattern": "^XF[A-Z0-9]{8}$",
    "uri_format": "https://xframework.id/$1"
+  },
+  "xh11d": {
+   "name": "XHTML Datatypes",
+   "pattern": null,
+   "rules": [],
+   "synonyms": [
+    "xhtml.datatypes"
+   ],
+   "upstream_pattern": null,
+   "uri_format": "http://www.w3.org/1999/xhtml/datatypes/$1"
   },
   "xhv": {
    "name": "XHTML Vocabulary",
@@ -25424,7 +26100,7 @@
    "uri_format": "http://www.w3.org/2001/XMLSchema#$1"
   },
   "yeastintron": {
-   "name": "Yeast Intron Database v4.3",
+   "name": "YEast Intron Database",
    "pattern": "^[A-Z0-9]+$",
    "rules": [],
    "synonyms": [],
@@ -25440,7 +26116,7 @@
    "uri_format": "http://www.yeastract.com/view.php?existing=locus&orfname=$1"
   },
   "yetfasco": {
-   "name": "YeTFasCo",
+   "name": "Yeast Transcription Factor Specificity Compendium",
    "pattern": "^[A-Za-z0-9_]+_[0-9]+(\\.[0-9]+)?$",
    "rules": [
     "digit-class",
@@ -25603,5 +26279,5 @@
   }
  },
  "source": "bioregistry",
- "version": "0.15.3"
+ "version": "0.16.2"
 }

@@ -45,7 +45,7 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
 - `docs/STANDARD.md`: the authority.
 - `python/`, `ts/`: the two packages; `fixtures/`: the shared conformance oracles both read.
 - `scripts/`: this project's maintenance scripts. `scripts/vendor_registry.py` is run by
-  `just registry-vendor <snapshot> <sha256>`.
+  `just registry-vendor <version>`.
 - `tools/`: vendored from ops; never edit in place.
 - `registry/`: the vendored Bioregistry snapshot in the pattern dialect, its
   `registry/SOURCES.toml`, the shared `registry/local-schemes.toml` and `registry/grammars.toml`

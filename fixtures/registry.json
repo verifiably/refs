@@ -1,6 +1,6 @@
 {
-  "version": "0.15.3",
-  "fingerprint": "0dee2c8ff44bea0714252da7ee7ac48b6f8abb74589c97539f3d2aa98f7896cc",
+  "version": "0.16.2",
+  "fingerprint": "8494dcd51349667ee4ff738e3a4276bbce210c3ae49f3bbe1690536bc0509ccd",
   "lookups": [
     ["geo", "geo"],
     ["GEO", "geo"],
@@ -45,6 +45,8 @@
     ["goes-class", "goes-class"],
     ["bibcode", "bibcode"],
     ["BIBCODE", "bibcode"],
+    ["pubchem.protein", "pubchem.protein"],
+    ["cmpo", null],
     ["nope", null],
     ["", null],
     [" geo", null]
@@ -54,6 +56,7 @@
     {"schemes": [{"prefix": "vso.file"}], "expected": [["vso.file", "repeated"]]},
     {"schemes": [{"prefix": "spase"}], "expected": [["spase", "repeated"]]},
     {"schemes": [{"prefix": "bibcode"}], "expected": [["bibcode", "repeated"]]},
+    {"schemes": [{"prefix": "qudt.unit"}], "expected": [["qudt.unit", "shadows_registry"]]},
     {"schemes": [], "expected": []},
     {"schemes": [{"prefix": "lit.x", "issued_by": "lit"}], "expected": []},
     {"schemes": [{"prefix": "geo"}], "expected": [["geo", "shadows_registry"]]},

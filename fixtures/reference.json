@@ -203,7 +203,7 @@
    "release": null,
    "context": "declared",
    "tables": null,
-   "error": "malformed"
+   "canonical": "qudt.unit:M PER SEC"
   },
   {
    "text": "nope:1",

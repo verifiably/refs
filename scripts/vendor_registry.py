@@ -1,14 +1,15 @@
-"""Vendor a Bioregistry snapshot into registry/ in the pattern dialect (docs/STANDARD.md §2 and §4).
+"""Vendor a Bioregistry release into registry/ in the pattern dialect (docs/STANDARD.md §2 and §4).
 
-    vendor_registry.py --from-snapshot <bioregistry.json> --sha256 <hex>
+    vendor_registry.py <version>
 
-The snapshot is the reduced form `{source, version, prefixes: {name, pattern, synonyms,
-uri_format}}`. Its bytes must hash to --sha256. Every pattern is rewritten into the dialect
+Reads the installed `bioregistry` package, which must be that version, and reduces it to
+`{source, version, prefixes: {name, pattern, synonyms, uri_format}}` over the resources
+that are not deprecated. Every pattern is rewritten into the dialect
 (`refs.rewrite`); one with no dialect form is refused, stored with a null pattern and its
 reason, and listed in SOURCES.toml. Writes registry/bioregistry.json, registry/SOURCES.toml
 and fixtures/registry.verdicts.json, and prints a summary on stderr. Run through
-`just registry-vendor`, which runs it in the Python package's environment and then copies
-registry/ into the packages. This project's own tool, not one vendored from ops.
+`just registry-vendor <version>`, which installs that release for the one run beside the
+Python package's environment and then copies registry/ into the packages. This project's own tool, not one vendored from ops.
 """
 
 from __future__ import annotations
@@ -16,9 +17,12 @@ from __future__ import annotations
 import argparse
 import datetime
 import hashlib
+import importlib.metadata
 import json
 import sys
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from refs import RefsError, compile_pattern
 from refs.rewrite import rewrite, samples
@@ -37,9 +41,35 @@ def _toml_string(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)  # a JSON string is a TOML basic string
 
 
+def reduce(version: str, resources: Mapping[str, Any]) -> dict:
+    """The fields refs reads of every `bioregistry.Resource` that is not deprecated."""
+    return {
+        "source": "bioregistry",
+        "version": version,
+        "prefixes": {
+            prefix: {
+                "name": resource.get_name(),
+                "pattern": resource.get_pattern(),
+                "synonyms": sorted(resource.get_synonyms()),
+                "uri_format": resource.get_uri_format(),
+            }
+            for prefix, resource in sorted(resources.items())
+            if not resource.is_deprecated()
+        },
+    }
+
+
+def read_release(version: str) -> dict:
+    """The reduced snapshot of the installed `bioregistry`, which must be `version`."""
+    installed = importlib.metadata.version("bioregistry")
+    if installed != version:
+        raise SystemExit(f"vendor_registry: bioregistry {installed} is installed, expected {version}")
+    import bioregistry  # pyright: ignore[reportMissingImports]  # installed for this run only
+
+    return reduce(version, bioregistry.read_registry())
+
+
 def vendor(snapshot: dict) -> tuple[dict, dict[str, str]]:
-    if snapshot.get("source") != "bioregistry":
-        raise SystemExit(f"vendor_registry: snapshot source is {snapshot.get('source')!r}, not 'bioregistry'")
     prefixes: dict[str, dict] = {}
     refused: dict[str, str] = {}
     for prefix, entry in sorted(snapshot["prefixes"].items()):
@@ -75,16 +105,14 @@ def verdicts(registry: dict) -> dict[str, list[list]]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Vendor a Bioregistry snapshot into registry/.")
-    parser.add_argument("--from-snapshot", required=True, type=Path, help="the reduced bioregistry.json to vendor")
-    parser.add_argument("--sha256", required=True, help="the snapshot's expected SHA-256")
+    parser = argparse.ArgumentParser(description="Vendor a Bioregistry release into registry/.")
+    parser.add_argument("version", help="the bioregistry release to vendor, which must be the installed one")
     args = parser.parse_args(argv)
 
-    data = args.from_snapshot.read_bytes()
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != args.sha256:
-        raise SystemExit(f"vendor_registry: {args.from_snapshot} has sha256 {digest}, expected {args.sha256}")
-    registry, refused = vendor(json.loads(data))
+    snapshot = read_release(args.version)
+    data = json.dumps(snapshot, sort_keys=True, indent=1) + "\n"
+    digest = hashlib.sha256(data.encode("utf-8")).hexdigest()
+    registry, refused = vendor(snapshot)
 
     REGISTRY.mkdir(exist_ok=True)
     target = REGISTRY / "bioregistry.json"

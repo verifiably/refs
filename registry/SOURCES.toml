@@ -1,9 +1,9 @@
 [bioregistry]
-version = "0.15.3"
-vendored = "2026-10-29"
+version = "0.16.2"
+vendored = "2026-12-16"
 file = "bioregistry.json"
-sha256 = "33766f8f7f7f1a5bcd6d1c18bfa8faea8a1ebc6fd5b3ef06c9304faf7f68eace"
-upstream_sha256 = "5e37b760a1ca7f65ab02b5f3f7402a4961b7a162687678a718453d5c6de9fe01"
+sha256 = "1cffe58f7f4689adfa695991a070f739de1d99e594467c959eec7a2f7911da11"
+upstream_sha256 = "7510b7adfed6f79d24bfd38756342f0b63775f8d05d6f3c7808e1e8aa92b769c"
 
 # Prefixes whose upstream pattern has no dialect form: ids under them are refused.
 [refused]

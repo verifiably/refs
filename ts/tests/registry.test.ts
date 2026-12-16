@@ -198,7 +198,6 @@ describe("membership and lookup", () => {
       "noaa-ar",
       "omni",
       "openalex.topic",
-      "qudt.unit",
       "silso",
       "soar",
       "soho",
