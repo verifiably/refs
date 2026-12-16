@@ -337,13 +337,25 @@ and the default registry applies amendments after the shared schemes and before 
 `registry.verdicts.json` still records the vendored pattern's verdicts, not the amendment's;
 the amendment's cases are pinned by `parse.json`.
 
-Today the one entry is `doi`. Bioregistry's `^10.\d{2,9}/.*$` allows one registrant code of
-2 to 9 digits, after an unescaped `.`, and refuses a registrant code of several digit groups
-separated by dots, which the DOI Handbook permits (`10.1000.10/test`). The amendment is
-`^10\.[0-9]{2,9}(\.[0-9]+)*/[^\n]*$`: the literal `10.`, a first group of 2 to 9 digits, any
-number of further dot-separated digit groups, then `/` and a suffix of any characters but a
-newline, so suffix punctuation is kept as written. It checks grammar only: it does not say
-whether a DOI under any registrant is registered.
+Today the entries are `doi` and `uniprot.isoform`:
+
+- **`doi`.** Bioregistry's `^10.\d{2,9}/.*$` allows one registrant code of
+  2 to 9 digits, after an unescaped `.`, and refuses a registrant code of several digit groups
+  separated by dots, which the DOI Handbook permits (`10.1000.10/test`). The amendment is
+  `^10\.[0-9]{2,9}(\.[0-9]+)*/[^\n]*$`: the literal `10.`, a first group of 2 to 9 digits, any
+  number of further dot-separated digit groups, then `/` and a suffix of any characters but a
+  newline, so suffix punctuation is kept as written. It checks grammar only: it does not say
+  whether a DOI under any registrant is registered.
+- **`uniprot.isoform`.** Bioregistry inherits MIRIAM/n2t's
+  `^([A-N,R-Z][0-9][A-Z][A-Z, 0-9][A-Z, 0-9][0-9])|([O,P,Q][0-9][A-Z, 0-9][A-Z, 0-9][A-Z, 0-9][0-9])(\-\d+)$`
+  (biopragmatics/bioregistry#1532), whose top-level alternation leaves the `[A-NR-Z]` branch
+  without an isoform suffix (accepting bare accessions such as `A6NFY7` and refusing
+  `A6NFY7-2`), omits 10-character `[A-NR-Z]` accessions (`A0A024RBG1-2`), and includes literal
+  commas and spaces inside character classes (`P0, ,1-2`). The amendment is
+  `^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})-[0-9]+$`:
+  UniProt's official 6- and 10-character accession grammar (matching `uniprot`) followed by a
+  required `-` and one or more ASCII digits. It checks grammar only: whether an isoform exists
+  in a UniProt release remains the holder's check.
 
 ### 4.5 Lookup, local schemes and collisions
 

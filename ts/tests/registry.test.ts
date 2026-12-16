@@ -386,6 +386,34 @@ describe("amendments", () => {
       expect(doi.matches(id)).toBe(false);
   });
 
+  test("uniprot.isoform accepts 6/10-char isoforms and refuses bare accessions and noise", () => {
+    const isoform = DEFAULT.scheme("uniprot.isoform");
+    for (const id of [
+      "P04217-2",
+      "Q9Y6K9-1",
+      "A6NFY7-2",
+      "B0YJ81-1",
+      "A8K830-4",
+      "A0A024RBG1-2",
+      "A0A0K2S4Q6-2",
+      "A6NFY7-12",
+    ])
+      expect(isoform.matches(id)).toBe(true);
+    for (const id of [
+      "A6NFY7",
+      "P04217",
+      "A0A024RBG1",
+      "P0, ,1-2",
+      ",0A, ,0",
+      "P0A024RBG1-2",
+      "A6NFY7-",
+      "P04217-1-2",
+      "P04217-٢",
+      "A6NFY7-2\n",
+    ])
+      expect(isoform.matches(id)).toBe(false);
+  });
+
   test("the table is read into amendments", () => {
     expect(amendmentsFromTable({ doi: ok })).toEqual(new Map([["doi", ok]]));
   });
