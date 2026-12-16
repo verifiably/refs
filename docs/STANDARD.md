@@ -415,9 +415,9 @@ version. It reduces the release to the snapshot
 out resources Bioregistry marks deprecated and sorting each prefix's synonyms; rewrites every
 pattern with `refs.rewrite`; writes `registry/bioregistry.json`, `registry/SOURCES.toml` and
 `fixtures/registry.verdicts.json`; then syncs the copies (§4.3). `upstream_sha256` (§4.2) is
-taken over the snapshot's JSON with sorted keys, one-space indent and a final newline, so
-vendoring a release again gives the same value. A pattern already in the dialect passes
-unchanged with no rules.
+taken over the snapshot's JSON with sorted keys, one-space indent, non-ASCII characters
+escaped as `\uXXXX` and a final newline, so vendoring a release again gives the same value.
+A pattern already in the dialect passes unchanged with no rules.
 
 `rewrite(pattern)` reads Python's regex syntax permissively, limited to what Bioregistry
 uses, and emits the dialect. Each rule keeps Python's meaning under full match, except
