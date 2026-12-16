@@ -1,6 +1,6 @@
 # The refs Standard
 
-Type: standard; document types 1. This is version 3 of the portable `refs` standard
+Type: standard; document types 1. This is version 4 of the portable `refs` standard
 for the Python (`python/src/refs/`) and TypeScript (`ts/src/`) implementations; the
 on-disk registry, vocabulary declaration and `refs/about` facet payload schemas it
 defines are currently unversioned. It specifies the pattern dialect, CURIE parsing,
@@ -263,7 +263,7 @@ null; `rules` lists the rewrite rules applied (§4.7); `synonyms` is a list in f
 checks: every non-null `pattern` passes the dialect checker; `refused`, when present,
 appears only where `pattern` is null and `upstream_pattern` is not, and holds the reason. A
 refused scheme stays in the registry (its prefix is known) but every id under it fails
-(§3.2). The refused prefixes of the current snapshot (10 as of Bioregistry 0.15.3) are
+(§3.2). The refused prefixes of the current snapshot (10 as of Bioregistry 0.16.2) are
 recorded in `registry/SOURCES.toml`.
 
 ### 4.2 `SOURCES.toml`
@@ -276,7 +276,7 @@ recorded in `registry/SOURCES.toml`.
 | `vendored` | the date vendoring ran |
 | `file` | the written file's name, `bioregistry.json` |
 | `sha256` | SHA-256 of the written (rewritten) file; checked by a suite against the file's bytes |
-| `upstream_sha256` | SHA-256 of the verified input snapshot, before any rewrite |
+| `upstream_sha256` | SHA-256 of the reduced snapshot, before any rewrite (§4.7) |
 | `[refused]` | prefix to reason (with the position of the refusal), equal to the `refused` fields of the file |
 
 ### 4.3 Copies
@@ -298,7 +298,7 @@ lacks, each a table `[schemes.<prefix>]` with `name`, `pattern` (in the dialect)
 `uri_format` and `why` (why Bioregistry does not cover it). Each key is required and a
 string, and no other key is allowed; a table that breaks this is a data bug, refused when the
 default registry loads (`ValueError` / `Error`, not a `RefsError`), so it cannot quietly
-change the fingerprint. Today `openalex.topic`, `figshare`, `europepmc`, `qudt.unit`, and
+change the fingerprint. Today `openalex.topic`, `figshare`, `europepmc` and
 the twenty heliophysics schemes (`jsoc`, `vso.file`, `cdaweb`, `soar`, `soho`,
 `stereo-ssc`, `helioviewer`, `goes`, `silso`, `omni`, `hek`, `donki`, `noaa-ar`,
 `swpc-events`, `cdaw-cme`, `spase`, `spase.measurement`, `spase.region`, `goes-class`,
@@ -311,17 +311,15 @@ one (case-insensitively). The default registry (`Registry.default()`) is the sna
 plus these schemes, added as local schemes with no `issued_by`, plus the named grammars
 (§8.6).
 
-`qudt.unit` is a **bridge**: Bioregistry added it after the pinned 0.15.3 snapshot, with
-this name and `uri_format` (`http://qudt.org/vocab/unit/$1`) and no pattern. Its pattern
-`^[A-Za-z0-9][A-Za-z0-9_\-]*$` matches all 2,940 unit names of QUDT v3.5.3 (one,
-`2PiRAD`, starts with a digit). The snapshot refresh removes the entry, as this section
-requires a shared prefix to be absent from Bioregistry; the pattern is then lost unless
-Bioregistry has adopted one.
+A refresh (§4.7) that brings in a shared prefix therefore removes its entry here, and the
+scheme takes Bioregistry's definition. `qudt.unit` left this way at 0.16.2. Bioregistry gives
+it no pattern, so any non-empty local id under it parses (§3.2, `qudt.unit:M PER SEC`
+included), and whether a name exists in a QUDT release is the holder's check.
 
 ### 4.4a Amendments
 
 `registry/amendments.toml` replaces the stored pattern of a Bioregistry prefix whose upstream
-pattern contradicts the specification it names. It is a bridge, like `qudt.unit` (§4.4): the
+pattern contradicts the specification it names. It is a bridge: the
 snapshot refresh removes an entry once upstream agrees. Each entry is a table
 `[amendments.<prefix>]` with `pattern` (the replacement, in the dialect), `amends` (the stored
 pattern it replaces, exactly as `registry/bioregistry.json` holds it) and `why`. All three keys
@@ -410,14 +408,16 @@ order does not matter (RFC 8785 sorts it). The default registry's value is pinne
 
 The tooling that writes the registry is outside the parity contract, but its rules are
 recorded here because the dialect's meaning depends on them.
-`just registry-vendor <snapshot> <sha256>` runs `scripts/vendor_registry.py`: it checks the
-snapshot's bytes against the given SHA-256, rewrites every pattern with `refs.rewrite`,
-writes `registry/bioregistry.json`, `registry/SOURCES.toml` and
-`fixtures/registry.verdicts.json`, then syncs the copies (§4.3). The input is the reduced
-form `{source: "bioregistry", version, prefixes: {name, pattern, synonyms, uri_format}}`.
-A pattern already in the dialect passes unchanged with no rules. A refresh route from a
-Bioregistry package release (`--from-package`) is not implemented yet; it is deferred to
-the refresh task that moves to refs.
+`just registry-vendor <version>` installs exactly that release of the `bioregistry` package
+for the one run and runs `scripts/vendor_registry.py`, which refuses any other installed
+version. It reduces the release to the snapshot
+`{source: "bioregistry", version, prefixes: {name, pattern, synonyms, uri_format}}`, leaving
+out resources Bioregistry marks deprecated and sorting each prefix's synonyms; rewrites every
+pattern with `refs.rewrite`; writes `registry/bioregistry.json`, `registry/SOURCES.toml` and
+`fixtures/registry.verdicts.json`; then syncs the copies (§4.3). `upstream_sha256` (§4.2) is
+taken over the snapshot's JSON with sorted keys, one-space indent and a final newline, so
+vendoring a release again gives the same value. A pattern already in the dialect passes
+unchanged with no rules.
 
 `rewrite(pattern)` reads Python's regex syntax permissively, limited to what Bioregistry
 uses, and emits the dialect. Each rule keeps Python's meaning under full match, except
@@ -445,7 +445,7 @@ same reason); a shorthand as a range bound; lookaround, named groups, inline fla
 comments, conditionals and atomic groups; backreferences and octal escapes; letter
 escapes outside the dialect; a quantified anchor, a possessive quantifier, a repeated
 quantifier, `{,n}`; and any rewrite the strict checker still refuses. The current
-snapshot (Bioregistry 0.15.3) refuses 10 prefixes: `biolink`, `ccf`, `d1id`, `gtdb`,
+snapshot (Bioregistry 0.16.2) refuses 10 prefixes: `biolink`, `ccf`, `d1id`, `gtdb`,
 `mavedb`, `sphn`, `swh`, `vectorbase` and `wikipedia.en` (negated shorthand) and `vegbank`
 (inline flag). No prefix
 quarry owns is refused (a suite checks `geo`, `pubmed`, `zenodo.record`, `biostudies`,
@@ -799,6 +799,12 @@ its invariant calls `parse`, compares the canonical text, then calls `check_rele
 not call `check_reference`. Fixture: `reference.json`.
 
 ## Versions
+
+- **4 — 2026-12-16:** The Bioregistry 0.16.2 snapshot (§4.1), vendored from the package release
+  (§4.7). `qudt.unit` is now Bioregistry's, without a pattern, so its shared scheme is gone and
+  refs no longer checks the shape of its local ids (§4.4); `cmpo`, deprecated upstream, is now
+  `unknown_prefix`; the patterns of `cls`, `docid`, `idpo` and `vmh.gene` changed. The default
+  registry fingerprint changed (the pinned value is in `fixtures/registry.json`).
 
 - **3 — 2026-12-02:** Amendments (§4.4a, `registry/amendments.toml`) and the `doi` amendment that accepts
   a dotted registrant code (`10.1000.10/test`). The `doi` pattern is part of the fingerprint payload (§4.6), so

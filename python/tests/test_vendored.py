@@ -37,7 +37,7 @@ def test_sources_record_the_written_file_and_its_refusals():
     sources = _sources()
     record = sources["bioregistry"]
     assert record["sha256"] == hashlib.sha256((REGISTRY / record["file"]).read_bytes()).hexdigest()
-    assert record["upstream_sha256"] == "5e37b760a1ca7f65ab02b5f3f7402a4961b7a162687678a718453d5c6de9fe01"
+    assert record["upstream_sha256"] == "7510b7adfed6f79d24bfd38756342f0b63775f8d05d6f3c7808e1e8aa92b769c"
     refused = {p: s["refused"] for p, s in _prefixes().items() if "refused" in s}
     assert sources["refused"] == refused
 
@@ -59,7 +59,7 @@ def test_no_quarry_prefix_is_refused():
 def test_local_schemes_are_in_the_dialect_and_new():
     schemes = tomllib.loads((REGISTRY / "local-schemes.toml").read_text(encoding="utf-8"))["schemes"]
     assert set(schemes) == {
-        "openalex.topic", "figshare", "europepmc", "qudt.unit",
+        "openalex.topic", "figshare", "europepmc",
         "jsoc", "vso.file", "cdaweb", "soar", "soho", "stereo-ssc", "helioviewer",
         "goes", "silso", "omni", "hek", "donki", "noaa-ar", "swpc-events", "cdaw-cme",
         "spase", "spase.measurement", "spase.region", "goes-class", "bibcode",

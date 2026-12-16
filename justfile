@@ -97,10 +97,10 @@ docs:
 setup:
     {{tt}} setup -- sh -c '{{setup_cmd}} && {{py_setup_cmd}} && {{ts_setup_cmd}} && {{registry_sync_cmd}}'
 
-# Vendor a Bioregistry snapshot (the reduced bioregistry.json and its expected sha256) into
+# Vendor a Bioregistry release (an exact PyPI version, installed for this one run) into
 # registry/ in the pattern dialect, then copy registry/ into the packages.
-registry-vendor snapshot sha256: && registry-sync
-    {{tt}} registry-vendor -- uv run --frozen --project python python scripts/vendor_registry.py --from-snapshot "$1" --sha256 "$2"
+registry-vendor version: && registry-sync
+    {{tt}} registry-vendor -- uv run --frozen --project python --with "bioregistry==$1" python scripts/vendor_registry.py "$1"
 
 # Copy registry/ into each package's gitignored data directory.
 registry-sync:
