@@ -515,8 +515,8 @@ its parsed declarations (§5).
   releases in one payload, and the same id may appear at two releases.
   A release is a string wherever it is stored. The nodes writers quote a date-shaped
   release in YAML (`release: "2026-06-26"`), as required by nodes STANDARD §4.2.
-  The Python nodes reader resolves a bare date to a date value, which the strict
-  `release` type refuses. Both cases are covered by `python/tests/test_facet.py`.
+  Both nodes readers read a bare date as the same string (nodes STANDARD 5.0), so either
+  stored spelling validates. Both cases are covered by `python/tests/test_facet.py`.
 - **Order.** Entries are unique by `(id, release)` and strictly sorted by `id`, then
   `release` (absent first), both compared by **Unicode code point**, never UTF-16 code
   unit or locale. A duplicate and a misordered pair are both refused. The fixture pins

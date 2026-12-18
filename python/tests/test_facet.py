@@ -81,9 +81,8 @@ def test_build_about_does_not_check_releases():
     }
 
 
-# nodes reads stored YAML with a YAML 1.1 parser (nodes STANDARD section 13): an unquoted
-# date-shaped scalar is a date, not a string. A release is a string (STANDARD section 6), so
-# it must be quoted wherever it is stored. This pins the limitation so it cannot pass silently.
+# A release is a string (STANDARD section 6). nodes reads an unquoted date-shaped scalar as
+# the string written (nodes STANDARD section 4.2), so both stored spellings validate.
 def _stored_node(release_text: str) -> Node:
     return node_from_markdown(
         "---\n"
@@ -100,16 +99,11 @@ def _stored_node(release_text: str) -> Node:
     )
 
 
-def test_a_quoted_date_shaped_release_read_from_stored_yaml_validates():
-    INVARIANT(_stored_node('"2026-06-26"'))
-
-
-def test_an_unquoted_date_shaped_release_read_from_stored_yaml_is_refused():
-    stored = _stored_node("2026-06-26")
-    assert not isinstance(stored.facets[FACET]["entries"][0]["release"], str)
-    with pytest.raises(FacetError) as e:
-        INVARIANT(stored)
-    assert "topic:t" in str(e.value) and FACET in str(e.value)
+@pytest.mark.parametrize("release", ['"2026-06-26"', "2026-06-26"], ids=["quoted", "unquoted"])
+def test_a_date_shaped_release_read_from_stored_yaml_validates(release):
+    stored = _stored_node(release)
+    assert stored.facets[FACET]["entries"][0]["release"] == "2026-06-26"
+    INVARIANT(stored)
 
 
 def test_a_ucum_entry_is_checked_by_its_syntax_through_parse():
