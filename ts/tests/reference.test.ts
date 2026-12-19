@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 import * as root from "../src/index.js";
-import { RefsError, Registry, UcumTables, parseCurie, parseUcumTable, parseVocabularies } from "../src/index.js";
+import {
+  Grammar,
+  RefsError,
+  Registry,
+  UcumTables,
+  parseCurie,
+  parseUcumTable,
+  parseVocabularies,
+} from "../src/index.js";
 import { checkReference, checkRelease } from "../src/reference.js";
 import { loadFixture } from "./fixtures.js";
 
@@ -84,9 +92,39 @@ describe("the resolution oracle", () => {
 describe("reference unit tests", () => {
   test("checkRelease alone", () => {
     const vocabularies = CONTEXTS.declared;
+    checkRelease(parseCurie("ucum:m", REG), "t1", vocabularies);
     checkRelease(parseCurie("ucum:m", REG), "t0", vocabularies);
-    const e = refusal(() => checkRelease(parseCurie("ucum:m", REG), null, vocabularies));
-    expect([e.kind, e.position]).toEqual(["release_required", undefined]);
+    checkRelease(parseCurie("mesh:D009101", REG), null, vocabularies);
+    const req = refusal(() => checkRelease(parseCurie("ucum:m", REG), null, vocabularies));
+    expect([req.kind, req.position]).toEqual(["release_required", undefined]);
+    const unk = refusal(() => checkRelease(parseCurie("ucum:m", REG), "t9", vocabularies));
+    expect([unk.kind, unk.position]).toEqual(["unknown_release", undefined]);
+    const forb = refusal(() => checkRelease(parseCurie("mesh:D009101", REG), "2026", vocabularies));
+    expect([forb.kind, forb.position]).toEqual(["release_forbidden", undefined]);
+  });
+
+  test("undefined release is treated as null in checkRelease and checkReference", () => {
+    const vocabularies = CONTEXTS.declared;
+    const req = refusal(() => checkRelease(parseCurie("ucum:m", REG), undefined as unknown as null, vocabularies));
+    expect([req.kind, req.position]).toEqual(["release_required", undefined]);
+    checkRelease(parseCurie("mesh:D009101", REG), undefined as unknown as null, vocabularies);
+    expect(String(checkReference("mesh:D009101", undefined as unknown as null, REG, vocabularies, null))).toBe(
+      "mesh:D009101",
+    );
+    const undeclared = refusal(() =>
+      checkReference("ucum:m", undefined as unknown as null, REG, CONTEXTS.undeclared, collection(["t1"])),
+    );
+    expect([undeclared.kind, undeclared.position]).toEqual(["release_required", undefined]);
+  });
+
+  test("unknown_unit position counts code points before the local id", () => {
+    const reg = Registry.fromDocument({
+      version: "v",
+      prefixes: { ucum: { name: "U", pattern: null, uri_format: null, synonyms: ["\u{1F600}"] } },
+    }).withGrammars(new Map([["ucum", new Grammar("ucum", 1)]]));
+    const vocab = parseVocabularies({ ucum: { issuer: "external", release: "t1" } }, reg);
+    const e = refusal(() => checkReference("\u{1F600}:hz", "t1", reg, vocab, new UcumTables([TABLES.t1])));
+    expect([e.kind, e.position]).toEqual(["unknown_unit", 2]);
   });
 
   test("an undeclared ucum with tables says to declare the vocabulary", () => {

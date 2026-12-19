@@ -1,7 +1,7 @@
-"""The UCUM grammar's table-free syntax check (docs/STANDARD.md section 8).
+"""The UCUM grammar, unit tables, and symbol resolution (docs/STANDARD.md section 8).
 
-Imports nothing from nodes. Section 8.4 tables live here too. `_walk` is the one reader of a code; `check_ucum` is its
-syntax-only use, and resolution against a table reuses it through the symbol callback.
+Imports nothing from nodes. `_walk` is the single pass over a code: `check_ucum` checks syntax
+without a table, and `_resolve_units` reuses the same pass via the symbol callback.
 """
 
 from __future__ import annotations
@@ -183,6 +183,8 @@ class UcumTable:
             if not all(isinstance(item, str) for item in value):
                 raise _refuse_table(f"{name} must hold strings only")
             object.__setattr__(self, name, frozenset(value))
+        if not self.atoms:
+            raise _refuse_table("atoms must be non-empty")
         for code in self.prefixes:
             _check_code(code, "prefix")
         for code in self.atoms:
@@ -215,6 +217,19 @@ class UcumTables:
 
     def get(self, version: str) -> UcumTable | None:
         return self._tables.get(version)
+
+
+_TABLES_SLOT: Any = UcumTables.__dict__["_tables"]
+
+
+def _collection_tables(tables: object) -> Mapping[str, UcumTable] | None:
+    """Internal: read `UcumTables`'s private slot directly, ignoring any subclass override of `get`."""
+    if not isinstance(tables, UcumTables):
+        return None
+    try:
+        return _TABLES_SLOT.__get__(tables, UcumTables)
+    except AttributeError:
+        return None
 
 
 def _check_code(code: str, what: str) -> None:

@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 import rfc8785
 
-from refs import Collision, Grammar, LocalScheme, RefsError, Registry
+from refs import Amendment, Collision, Grammar, LocalScheme, RefsError, Registry
+from refs.registry import amendments_from_table, grammars_from_table, local_schemes_from_table
 
 FIXTURES = Path(__file__).parents[2] / "fixtures"
 ORACLE = json.loads((FIXTURES / "registry.json").read_text(encoding="utf-8"))
@@ -142,16 +144,12 @@ GOOD_TABLE = {"name": "N", "pattern": "^[0-9]+$", "uri_format": "https://x/$1", 
 
 
 def test_shared_local_schemes_table_is_read_into_local_schemes():
-    from refs.registry import local_schemes_from_table
-
     [scheme] = local_schemes_from_table({"x.y": GOOD_TABLE})
     assert scheme == LocalScheme("x.y", "N", "^[0-9]+$", "https://x/$1", "w")
 
 
 @pytest.mark.parametrize("key", ["name", "pattern", "uri_format", "why"])
 def test_shared_local_scheme_refuses_a_missing_key(key):
-    from refs.registry import local_schemes_from_table
-
     body = {k: v for k, v in GOOD_TABLE.items() if k != key}
     with pytest.raises(ValueError, match=f"x.y.*{key}"):
         local_schemes_from_table({"x.y": body})
@@ -160,24 +158,28 @@ def test_shared_local_scheme_refuses_a_missing_key(key):
 @pytest.mark.parametrize("key", ["name", "pattern", "uri_format", "why"])
 @pytest.mark.parametrize("value", [1, None, ["a"]])
 def test_shared_local_scheme_refuses_a_non_string_value(key, value):
-    from refs.registry import local_schemes_from_table
-
     with pytest.raises(ValueError, match=f"x.y.*{key}"):
         local_schemes_from_table({"x.y": {**GOOD_TABLE, key: value}})
 
 
 def test_shared_local_scheme_refuses_an_unknown_key():
-    from refs.registry import local_schemes_from_table
-
     with pytest.raises(ValueError, match="x.y.*extra"):
         local_schemes_from_table({"x.y": {**GOOD_TABLE, "extra": "1"}})
 
 
 def test_shared_local_scheme_refuses_a_non_table():
-    from refs.registry import local_schemes_from_table
-
     with pytest.raises(ValueError, match="x.y"):
         local_schemes_from_table({"x.y": "text"})
+
+
+@pytest.mark.parametrize("bad", [3, ["x.y"], "text", None])
+def test_table_loaders_refuse_a_non_mapping_top_level(bad):
+    with pytest.raises(ValueError):
+        local_schemes_from_table(bad)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        amendments_from_table(bad)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        grammars_from_table(bad)  # type: ignore[arg-type]
 
 
 def test_missing_data_names_the_sync_recipe(monkeypatch, tmp_path):
@@ -268,21 +270,25 @@ def test_fingerprint_payload_carries_the_grammar_name_and_revision():
     ],
 )
 def test_grammars_table_refuses(table):
-    from refs.registry import grammars_from_table
-
     with pytest.raises(ValueError):
         DEFAULT.with_grammars(grammars_from_table(table))
 
 
 def test_grammars_table_is_read_into_grammars():
-    from refs.registry import grammars_from_table
-
     assert grammars_from_table({"ucum": {"grammar": "ucum", "revision": 1, "why": "w"}}) == {"ucum": Grammar("ucum", 1)}
 
 
 def test_with_grammars_returns_a_new_registry():
     named = DEFAULT.with_grammars({})
     assert named is not DEFAULT and named.fingerprint == DEFAULT.fingerprint
+
+
+@pytest.mark.parametrize("bad_revision", [True, 1.0, Decimal(1)])
+def test_with_grammars_refuses_non_int_revision_equal_to_one(bad_revision):
+    doc = {"version": "v", "prefixes": {"ucum": {"name": "U", "pattern": None, "uri_format": None, "synonyms": []}}}
+    plain = Registry.from_document(doc)
+    with pytest.raises(ValueError, match="revision"):
+        plain.with_grammars({"ucum": Grammar("ucum", bad_revision)})
 
 
 def test_missing_grammars_data_names_the_sync_recipe(monkeypatch, tmp_path):
@@ -293,14 +299,21 @@ def test_missing_grammars_data_names_the_sync_recipe(monkeypatch, tmp_path):
         refs.registry._data("grammars.toml")
 
 
-def test_default_loading_refuses_a_grammars_file_with_other_top_level_keys(monkeypatch):
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"[grammars]\n[other]\n",
+        b"grammars = 3\n",
+        b'[grammars.ucum]\ngrammar = "ucum"\nrevision = 1.0\nwhy = "w"\n',
+    ],
+    ids=["extra-top-level-key", "non-table-grammars", "float-revision"],
+)
+def test_default_loading_refuses_malformed_grammars_file(monkeypatch, raw):
     import refs.registry
 
     real = refs.registry._data
-    monkeypatch.setattr(
-        refs.registry, "_data", lambda name: b"[grammars]\n[other]\n" if name == "grammars.toml" else real(name)
-    )
-    with pytest.raises(ValueError, match="grammars"):
+    monkeypatch.setattr(refs.registry, "_data", lambda name: raw if name == "grammars.toml" else real(name))
+    with pytest.raises(ValueError):
         refs.registry._default.__wrapped__()
 
 
@@ -331,9 +344,6 @@ def test_uniprot_isoform_accepts_isoforms_and_refuses_bare_accessions_and_noise(
 
 
 def test_amendments_table_is_read_into_amendments():
-    from refs import Amendment
-    from refs.registry import amendments_from_table
-
     assert amendments_from_table({"doi": _AMENDMENT}) == {"doi": Amendment(**_AMENDMENT)}
 
 
@@ -347,8 +357,6 @@ def test_amendments_table_is_read_into_amendments():
     ],
 )
 def test_amendments_table_refuses(table):
-    from refs.registry import amendments_from_table
-
     with pytest.raises(ValueError):
         amendments_from_table(table)
 
@@ -364,15 +372,11 @@ def test_amendments_table_refuses(table):
     ],
 )
 def test_with_amendments_refuses(table):
-    from refs.registry import amendments_from_table
-
     with pytest.raises((ValueError, RefsError)):
         DEFAULT.with_amendments(amendments_from_table(table))
 
 
 def test_with_amendments_returns_a_new_registry_and_changes_the_fingerprint():
-    from refs import Amendment
-
     assert DEFAULT.with_amendments({}).fingerprint == DEFAULT.fingerprint
     doc = {"version": "v", "prefixes": {"doi": {"name": "D", "pattern": _STORED, "uri_format": None, "synonyms": []}}}
     plain = Registry.from_document(doc)

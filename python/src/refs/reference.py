@@ -8,10 +8,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from refs.errors import RefsError
-from refs.ids import Curie, parse
+from refs.ids import Curie, _local_offset, parse
 from refs.registry import Registry
 from refs.ucum import NAME as UCUM_NAME
-from refs.ucum import UcumTables, _resolve_units
+from refs.ucum import UcumTables, _collection_tables, _resolve_units
 from refs.vocab import Vocabulary
 
 
@@ -42,19 +42,20 @@ def check_reference(
     tables: UcumTables | None = None,
 ) -> Curie:
     """Parse, check the release, then, when `tables` is given and the grammar is `ucum`, resolve the code."""
-    if tables is not None and not isinstance(tables, UcumTables):
+    by_version = None if tables is None else _collection_tables(tables)
+    if tables is not None and by_version is None:
         raise TypeError(f"tables must be a UcumTables or None, not {type(tables).__name__}")
     curie = parse(text, registry)
     check_release(curie, release, vocabularies)
     grammar = registry.scheme(curie.prefix).grammar
-    if tables is None or grammar is None or grammar.name != UCUM_NAME:
+    if by_version is None or grammar is None or grammar.name != UCUM_NAME:
         return curie
     if release is None:
         raise RefsError(
             "release_required",
             f"{curie.prefix} is checked against tables, so a release is required; declare the vocabulary",
         )
-    table = tables.get(release)
+    table = by_version.get(release)
     if table is None:
         raise RefsError("no_table", f"the collection has no table for release {release!r}")
     try:
@@ -62,5 +63,5 @@ def check_reference(
     except RefsError as error:
         if error.position is None:
             raise
-        raise RefsError(error.kind, error.detail, len(text) - len(curie.local) + error.position) from error
+        raise RefsError(error.kind, error.detail, _local_offset(text) + error.position) from error
     return curie

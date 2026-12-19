@@ -65,6 +65,7 @@
   {"text": "ucum:m s", "error": "malformed", "position": 6},
   {"text": "UCUM:not a unit", "error": "malformed", "position": 8},
   {"text": "ucum:m/", "error": "malformed", "position": 7},
+  {"text": "ucum:😀", "error": "malformed", "position": 5},
   {"text": "qudt.unit:M-PER-SEC", "canonical": "qudt.unit:M-PER-SEC"},
   {"text": "QUDT.Unit:2PiRAD", "canonical": "qudt.unit:2PiRAD"},
   {"text": "qudt.unit:M PER SEC", "canonical": "qudt.unit:M PER SEC"},

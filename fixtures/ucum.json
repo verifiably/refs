@@ -253,6 +253,12 @@
    "note": "trailing newline"
   },
   {
+   "code": "m\u007f",
+   "verdict": "malformed",
+   "position": 1,
+   "note": "DEL (ASCII 127) is outside 33 to 126"
+  },
+  {
    "code": "µm",
    "verdict": "malformed",
    "position": 0,

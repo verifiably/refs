@@ -128,10 +128,9 @@ except RefsError as error:
 
 refs parses, validates and records identifiers, offline. It never touches the network, and
 it ships and holds no vocabulary's contents: it owns identifier grammars, including a grammar
-whose terminals are a release's table, which the caller supplies. Whether an enumerated
-identifier exists in a release remains the holder's check. A UCUM code is checked against a
-table the caller supplies; whether a `qudt.unit` name or an HGNC id exists in a release is
-the holder's check.
+(such as UCUM) whose terminals are a release's table that the caller supplies. Whether an
+enumerated identifier (a `qudt.unit` name, an HGNC id) exists in a release remains the
+holder's check.
 
 | Not in refs | Lives in |
 |-------------|----------|

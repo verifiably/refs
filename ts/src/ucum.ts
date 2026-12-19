@@ -1,7 +1,7 @@
-/** The UCUM grammar's table-free syntax check (docs/STANDARD.md section 8).
+/** The UCUM grammar, unit tables, and symbol resolution (docs/STANDARD.md section 8).
  *
- * Imports nothing from nodes. Section 8.4 tables live here too. `walk` is the one reader of a code; `checkUcum` is its
- * syntax-only use, and resolution against a table reuses it through the symbol callback. */
+ * Imports nothing from nodes. `walk` is the single pass over a code: `checkUcum` checks syntax
+ * without a table, and `resolveUnits` reuses the same pass via the symbol callback. */
 import { RefsError } from "./errors.js";
 
 export const NAME = "ucum";
@@ -148,6 +148,12 @@ const TABLE_SETS = new WeakMap<UcumTable, TableSets>();
 let constructing = false;
 let buildTable: (version: string, sets: TableSets) => UcumTable;
 
+function setsOf(table: UcumTable): TableSets {
+  const sets = TABLE_SETS.get(table);
+  if (sets === undefined) throw new TypeError("expected a UcumTable");
+  return sets;
+}
+
 /** The release a table speaks for and its codes. Built only by `parseUcumTable`; each getter
  * returns a fresh copy, so nothing a caller does changes the table. */
 export class UcumTable {
@@ -172,15 +178,15 @@ export class UcumTable {
   }
 
   get prefixes(): ReadonlySet<string> {
-    return new Set(TABLE_SETS.get(this)?.prefixes);
+    return new Set(setsOf(this).prefixes);
   }
 
   get atoms(): ReadonlySet<string> {
-    return new Set(TABLE_SETS.get(this)?.atoms);
+    return new Set(setsOf(this).atoms);
   }
 
   get metric(): ReadonlySet<string> {
-    return new Set(TABLE_SETS.get(this)?.metric);
+    return new Set(setsOf(this).metric);
   }
 }
 
@@ -222,23 +228,27 @@ export class UcumTables {
 }
 
 function checkCode(code: string, what: string): void {
-  const bad = refuseTable(`${what} ${JSON.stringify(code)} is not a unit code`);
   let run: { end: number; digitsFrom: number };
   try {
     run = readRun(code, 0);
-  } catch {
-    throw bad;
+  } catch (error) {
+    if (error instanceof RefsError) throw refuseTable(`${what} ${JSON.stringify(code)} is not a unit code`);
+    throw error;
   }
-  if (code.length === 0 || run.end !== code.length || run.digitsFrom !== run.end) throw bad;
+  if (code.length === 0 || run.end !== code.length || run.digitsFrom !== run.end) {
+    throw refuseTable(`${what} ${JSON.stringify(code)} is not a unit code`);
+  }
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 /** Build a table from a plain document, or raise `invalid_table` (docs/STANDARD.md section 8.4). */
 export function parseUcumTable(document: unknown): UcumTable {
-  if (!isObject(document)) throw refuseTable("the table document must be an object");
+  if (!isPlainObject(document)) throw refuseTable("the table document must be an object");
   const keys = Object.keys(document).sort();
   if (keys.length !== 3 || keys[0] !== "atoms" || keys[1] !== "prefixes" || keys[2] !== "version") {
     throw refuseTable("the table document needs exactly the keys version, prefixes and atoms");
@@ -246,7 +256,7 @@ export function parseUcumTable(document: unknown): UcumTable {
   const { version, prefixes: rawPrefixes, atoms: rawAtoms } = document;
   if (typeof version !== "string" || version === "") throw refuseTable("version must be a non-empty string");
   if (!Array.isArray(rawPrefixes)) throw refuseTable("prefixes must be an array");
-  if (!isObject(rawAtoms)) throw refuseTable("atoms must be an object");
+  if (!isPlainObject(rawAtoms)) throw refuseTable("atoms must be an object");
   const entries = Object.entries(rawAtoms);
   if (entries.length === 0) throw refuseTable("atoms must be non-empty");
   const prefixes = new Set<string>();

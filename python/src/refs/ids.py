@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from refs.dialect import compile_pattern
@@ -37,7 +38,25 @@ class Grammar:
 
 
 # The grammars this refs implements: name -> (the one revision implemented, the table-free check).
-GRAMMARS: Mapping[str, tuple[int, Callable[[str], None]]] = {UCUM_NAME: (UCUM_REVISION, check_ucum)}
+GRAMMARS: Mapping[str, tuple[int, Callable[[str], None]]] = MappingProxyType(
+    {UCUM_NAME: (UCUM_REVISION, check_ucum)}
+)
+
+
+def _lookup_grammar(grammar: Grammar) -> Callable[[str], None]:
+    implemented = GRAMMARS.get(grammar.name)
+    if implemented is None:
+        raise ValueError(f"refs implements no grammar {grammar.name!r}")
+    if isinstance(grammar.revision, bool) or not isinstance(grammar.revision, int) or implemented[0] != grammar.revision:
+        raise ValueError(
+            f"{grammar.name!r} revision {grammar.revision}, but this refs implements revision {implemented[0]}"
+        )
+    return implemented[1]
+
+
+def _local_offset(text: str) -> int:
+    """Code-point index where the local id begins in `prefix:local` (the typed prefix plus its colon)."""
+    return text.index(":") + 1
 
 
 @cache
@@ -60,22 +79,35 @@ class Scheme:
     refused: str | None
     grammar: Grammar | None = None
 
+    def __post_init__(self) -> None:
+        if self.grammar is not None:
+            if self.pattern is not None:
+                raise ValueError(f"scheme {self.prefix!r} cannot carry both a pattern and a grammar")
+            if self.refused is not None:
+                raise ValueError(f"scheme {self.prefix!r} cannot be both refused and carry a grammar")
+            _lookup_grammar(self.grammar)
+
     def check(self, local: str) -> None:
         """Raise the grammar's `RefsError` when the scheme names one and `local` breaks it; otherwise do nothing."""
         if self.grammar is not None:
-            GRAMMARS[self.grammar.name][1](local)
+            _lookup_grammar(self.grammar)(local)
+
+    def _grammar_error(self, local: str) -> RefsError | None:
+        """Run this scheme's named grammar on `local`, returning its `RefsError` or None."""
+        try:
+            self.check(local)
+        except RefsError as e:
+            return e
+        return None
 
     def matches(self, local: str) -> bool:
-        """Full match of the whole local id; a scheme with a grammar asks it, a scheme without a pattern
-        accepts any id, a refused one none."""
+        """Boolean-only full match of the whole local id; for a scheme with a named grammar any grammar
+        `RefsError` returns False (call `check` or `parse` for kind and position); a scheme without a
+        pattern accepts any id, a refused one raises `unsupported_pattern`."""
         if self.refused is not None:
             raise RefsError("unsupported_pattern", f"{self.prefix}: {self.refused}")
         if self.grammar is not None:
-            try:
-                self.check(local)
-            except RefsError:
-                return False
-            return True
+            return self._grammar_error(local) is None
         return self.pattern is None or _compiled(self.pattern).fullmatch(local) is not None
 
 
@@ -91,13 +123,12 @@ def parse(text: str, registry: Registry) -> Curie:
         raise RefsError("unknown_prefix", f"{prefix!r} is not a known prefix")
     scheme = registry.scheme(canonical)
     if scheme.grammar is not None:  # a scheme with a grammar has no pattern and is not refused
-        try:
-            scheme.check(local)
-        except RefsError as e:
-            if e.position is None:
-                raise
-            detail = f"{local!r} breaks {canonical}'s grammar: {e.detail}"
-            raise RefsError(e.kind, detail, len(prefix) + 1 + e.position) from e
+        error = scheme._grammar_error(local)
+        if error is not None:
+            if error.position is None:
+                raise error
+            detail = f"{local!r} breaks {canonical}'s grammar: {error.detail}"
+            raise RefsError(error.kind, detail, _local_offset(text) + error.position) from error
     elif not scheme.matches(local):
         raise RefsError("malformed", f"{local!r} does not match {canonical}'s pattern {scheme.pattern}")
     return Curie(canonical, local)
