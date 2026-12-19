@@ -26,7 +26,7 @@
     "@verifiably/nodes": "file:../.siblings/nodes/ts",
     "canonicalize": "^3.0.0",
     "smol-toml": "1.9.1",
-    "zod": "^3.23.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",
