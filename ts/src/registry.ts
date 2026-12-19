@@ -82,18 +82,25 @@ export function readData(name: string, directory: URL = new URL("../data/", impo
   }
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
 const SHARED_KEYS = ["name", "pattern", "uri_format", "why"] as const;
 
 /** The schemes of `local-schemes.toml`'s `schemes` table. Each entry holds exactly the four
  * string keys `name`, `pattern`, `uri_format` and `why`; anything else is a data bug, refused
  * here rather than left to change the fingerprint. */
 export function localSchemesFromTable(table: Record<string, unknown>): LocalScheme[] {
+  if (!isPlainObject(table)) throw new Error('local-schemes.toml: "schemes" must be a table');
   return Object.entries(table).map(([prefix, body]) => {
     const name = JSON.stringify(prefix);
-    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    if (!isPlainObject(body)) {
       throw new Error(`local scheme ${name} must be a table`);
     }
-    const fields = body as Record<string, unknown>;
+    const fields = body;
     for (const key of Object.keys(fields)) {
       if (!(SHARED_KEYS as readonly string[]).includes(key)) {
         throw new Error(`local scheme ${name} has an unknown key ${JSON.stringify(key)}`);
@@ -127,13 +134,14 @@ const AMENDMENT_KEYS = ["pattern", "amends", "why"] as const;
 /** The amendments of `amendments.toml`'s `amendments` table. Each entry holds exactly the string keys
  * `pattern`, `amends` and `why`; anything else is a data bug. */
 export function amendmentsFromTable(table: Record<string, unknown>): Map<string, Amendment> {
+  if (!isPlainObject(table)) throw new Error('amendments.toml: "amendments" must be a table');
   const amendments = new Map<string, Amendment>();
   for (const [prefix, body] of Object.entries(table)) {
     const name = JSON.stringify(prefix);
-    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    if (!isPlainObject(body)) {
       throw new Error(`amendment ${name} must be a table`);
     }
-    const fields = body as Record<string, unknown>;
+    const fields = body;
     for (const key of Object.keys(fields)) {
       if (!(AMENDMENT_KEYS as readonly string[]).includes(key)) {
         throw new Error(`amendment ${name} has an unknown key ${JSON.stringify(key)}`);
@@ -160,13 +168,14 @@ const GRAMMAR_KEYS = ["grammar", "revision", "why"] as const;
  * (a string), `revision` (a positive integer, not a boolean) and `why` (a string); anything else is
  * a data bug. */
 export function grammarsFromTable(table: Record<string, unknown>): Map<string, Grammar> {
+  if (!isPlainObject(table)) throw new Error('grammars.toml: "grammars" must be a table');
   const grammars = new Map<string, Grammar>();
   for (const [prefix, body] of Object.entries(table)) {
     const name = JSON.stringify(prefix);
-    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    if (!isPlainObject(body)) {
       throw new Error(`grammar ${name} must be a table`);
     }
-    const fields = body as Record<string, unknown>;
+    const fields = body;
     for (const key of Object.keys(fields)) {
       if (!(GRAMMAR_KEYS as readonly string[]).includes(key)) {
         throw new Error(`grammar ${name} has an unknown key ${JSON.stringify(key)}`);
@@ -179,12 +188,42 @@ export function grammarsFromTable(table: Record<string, unknown>): Map<string, G
       if (typeof fields[key] !== "string") throw new Error(`grammar ${name}: ${JSON.stringify(key)} must be a string`);
     }
     const revision = fields.revision;
-    if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 1) {
+    if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) {
       throw new Error(`grammar ${name}: "revision" must be a positive integer`);
     }
     grammars.set(prefix, new Grammar(fields.grammar as string, revision));
   }
   return grammars;
+}
+
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+/** Parse `grammars.toml` text with strict TOML integer checking (refusing floats such as `1.0`). */
+export function parseGrammarsToml(text: string): Map<string, Grammar> {
+  const declared = parseToml(text, { integersAsBigInt: true }) as Record<string, unknown>;
+  const keys = Object.keys(declared);
+  if (keys.length !== 1 || keys[0] !== "grammars") {
+    throw new Error(
+      `grammars.toml must have exactly one top-level key, "grammars"; found ${JSON.stringify(keys.sort())}`,
+    );
+  }
+  const table = declared.grammars;
+  if (!isPlainObject(table)) throw new Error('grammars.toml: "grammars" must be a table');
+  const normalized: Record<string, unknown> = Object.create(null);
+  for (const [prefix, body] of Object.entries(table)) {
+    const name = JSON.stringify(prefix);
+    if (!isPlainObject(body)) throw new Error(`grammar ${name} must be a table`);
+    const entry: Record<string, unknown> = Object.assign(Object.create(null), body);
+    if (Object.hasOwn(entry, "revision")) {
+      const revision = entry.revision;
+      if (typeof revision !== "bigint" || revision < 1n || revision > MAX_SAFE_BIGINT) {
+        throw new Error(`grammar ${name}: "revision" must be a positive integer`);
+      }
+      entry.revision = Number(revision);
+    }
+    normalized[prefix] = entry;
+  }
+  return grammarsFromTable(normalized);
 }
 
 let defaultRegistry: Registry | undefined;
@@ -252,14 +291,7 @@ export class Registry {
       const withShared = upstream
         .withLocal(localSchemesFromTable(shared))
         .withAmendments(amendmentsFromTable(amended.amendments as Record<string, unknown>));
-      const declared = parseToml(readData("grammars.toml")) as Record<string, unknown>;
-      const keys = Object.keys(declared);
-      if (keys.length !== 1 || keys[0] !== "grammars") {
-        throw new Error(
-          `grammars.toml must have exactly one top-level key, "grammars"; found ${JSON.stringify(keys.sort())}`,
-        );
-      }
-      defaultRegistry = withShared.withGrammars(grammarsFromTable(declared.grammars as Record<string, unknown>));
+      defaultRegistry = withShared.withGrammars(parseGrammarsToml(readData("grammars.toml")));
     }
     return defaultRegistry;
   }

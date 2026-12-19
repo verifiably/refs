@@ -230,6 +230,13 @@
   },
   {
    "text": "ucum:km/s",
+   "release": null,
+   "context": "undeclared",
+   "tables": [],
+   "error": "release_required"
+  },
+  {
+   "text": "ucum:km/s",
    "release": "t1",
    "context": "undeclared",
    "tables": [

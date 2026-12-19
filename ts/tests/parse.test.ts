@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Curie, Grammar, LocalScheme, RefsError, Registry, Scheme, parseCurie } from "../src/index.js";
+import { Curie, GRAMMARS, Grammar, LocalScheme, RefsError, Registry, Scheme, parseCurie } from "../src/index.js";
 import { loadFixture } from "./fixtures.js";
 
 interface ParseCase {
@@ -103,37 +103,57 @@ describe("Curie and Scheme", () => {
 });
 
 describe("named grammars", () => {
-  test("the ucum scheme declares its grammar", () => {
-    const scheme = registry.scheme("ucum");
-    expect(scheme.grammar).toEqual(new Grammar("ucum", 1));
-    expect(scheme.pattern).toBeNull();
-    expect(scheme.matches("km/s")).toBe(true);
-    expect(scheme.matches("m s")).toBe(false);
-    expect(registry.scheme("hgnc").grammar).toBeNull();
-  });
-
-  test("the grammar survives withLocal", () => {
-    const reg = registry.withLocal([
-      new LocalScheme({
-        prefix: "lit.x",
-        name: "x",
-        pattern: "^[0-9]+$",
-        uriFormat: null,
-        why: "test",
-        issuedBy: "lit",
-      }),
-    ]);
-    expect(reg.scheme("ucum").grammar).toEqual(new Grammar("ucum", 1));
-  });
-
   test("a grammar is frozen data", () => {
     expect(() => {
       (new Grammar("ucum", 1) as { revision: number }).revision = 2;
     }).toThrow(TypeError);
   });
 
+  test("GRAMMARS is immutable at runtime", () => {
+    expect(Object.isFrozen(GRAMMARS)).toBe(true);
+    expect(GRAMMARS.size).toBe(1);
+    expect(GRAMMARS.has("ucum")).toBe(true);
+    expect([...GRAMMARS.keys()]).toEqual(["ucum"]);
+    const seen: string[] = [];
+    GRAMMARS.forEach((_value, key) => seen.push(key));
+    expect(seen).toEqual(["ucum"]);
+    const ucum = GRAMMARS.get("ucum");
+    expect(ucum).toBeDefined();
+    expect(Object.isFrozen(ucum)).toBe(true);
+    expect((GRAMMARS as unknown as { set?: unknown }).set).toBeUndefined();
+    expect(() => {
+      Map.prototype.set.call(GRAMMARS, "ucum", { revision: 1, check: () => {} });
+    }).toThrow(TypeError);
+    expect(() => {
+      (ucum as { revision: number }).revision = 99;
+    }).toThrow(TypeError);
+    expect(refusal(() => parseCurie("ucum:not a unit", registry)).kind).toBe("malformed");
+  });
+
+  test("Scheme refuses grammar with pattern or refused, and unimplemented grammar or revision", () => {
+    const base = {
+      prefix: "u",
+      name: "U",
+      pattern: null as string | null,
+      uriFormat: null,
+      synonyms: [],
+      issuedBy: null,
+      refused: null as string | null,
+    };
+    expect(() => new Scheme({ ...base, pattern: "^[a-z]+$", grammar: new Grammar("ucum", 1) })).toThrow(/pattern/);
+    expect(() => new Scheme({ ...base, refused: "bad", grammar: new Grammar("ucum", 1) })).toThrow(/refused/);
+    expect(() => new Scheme({ ...base, grammar: new Grammar("ucum", 99) })).toThrow(/revision/);
+    expect(() => new Scheme({ ...base, grammar: new Grammar("nope", 1) })).toThrow(/implements no grammar/);
+  });
+
   test("the position counts code points before the local id", () => {
     const e = refusal(() => parseCurie("UCUM:\u{1F600}", registry));
     expect([e.kind, e.position]).toEqual(["malformed", 5]);
+    const reg = Registry.fromDocument({
+      version: "v",
+      prefixes: { ucum: { name: "U", pattern: null, uri_format: null, synonyms: ["\u{1F600}"] } },
+    }).withGrammars(new Map([["ucum", new Grammar("ucum", 1)]]));
+    const astral = refusal(() => parseCurie("\u{1F600}:m s", reg));
+    expect([astral.kind, astral.position]).toEqual(["malformed", 3]);
   });
 });

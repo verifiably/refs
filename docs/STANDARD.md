@@ -3,10 +3,10 @@
 Type: standard; document types 1. This is version 4 of the portable `refs` standard
 for the Python (`python/src/refs/`) and TypeScript (`ts/src/`) implementations; the
 on-disk registry, vocabulary declaration and `refs/about` facet payload schemas it
-defines are currently unversioned. It specifies the pattern dialect, CURIE parsing,
-the pinned prefix registry, vocabulary declarations, the `refs/about` facet and the
-shared conformance fixtures. See [`README.md`](../README.md) for an overview and
-runnable examples, and [`python/README.md`](../python/README.md) and
+defines are currently unversioned. It specifies the pattern dialect, CURIE parsing, the pinned prefix registry,
+vocabulary declarations, the `refs/about` facet, named grammars and UCUM, the release and
+reference checks, and the shared conformance fixtures. See [`README.md`](../README.md) for
+an overview and runnable examples, and [`python/README.md`](../python/README.md) and
 [`ts/README.md`](../ts/README.md) for the package guides.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are to be interpreted as
@@ -65,9 +65,9 @@ imports nodes, and are not exported from `refs`; every other Python name is expo
 `position`, a 0-based code-point index into the offending text, or none when the refusal
 has no single location. The facet's invariant raises nodes' `FacetError` instead (§6).
 
-**Module boundary.** The identifier, dialect, registry and vocabulary modules import
-nothing from `nodes`; only the facet module does. An import test in each language
-enforces it (`python/tests/test_ids.py`, `ts/tests/boundary.test.ts`). refs ships a
+**Module boundary.** The identifier, dialect, registry, vocabulary, `ucum` and `reference`
+modules import nothing from `nodes`; only the facet module does. An import test in each
+language enforces it (`python/tests/test_ids.py`, `ts/tests/boundary.test.ts`). refs ships a
 facet and an invariant, never a kind.
 
 **Change policy.** A tier 1 change updates this document and the affected fixtures in
@@ -640,8 +640,9 @@ annotation at a: scan from a+1: end of input -> refuse at len; "}" closes it (ze
                 "{" or a char outside INNER -> refuse at it.
 ```
 
-`SYM` is the symbol characters of §8.1 and `INNER` is ASCII 33 to 126. The fixtures pin
-these refusal points:
+`SYM` is the symbol characters of §8.1 and `INNER` is ASCII 33 to 126. Resolution (§8.5)
+reuses the same single pass, inspecting each simple unit's symbol at its starting index `p`.
+The fixtures pin these refusal points:
 
 | Construct | Position |
 |-----------|----------|
@@ -681,8 +682,8 @@ that is not an array (the string `"km"` is refused as a whole, never read charac
 character); `atoms` that is not an object; a non-string prefix; a value in `atoms` that is
 not a boolean (`1`, `"yes"` and null are refused); and any code that breaks the rules above.
 Each language checks the container's type before reading into it (Python: a `Mapping`, a
-`list` or `tuple`, and `bool` exactly, since `True == 1`; TypeScript: a non-null object,
-`Array.isArray`, and `typeof` `"boolean"`). Because every table refusal has the same kind and
+`list` or `tuple`, and `bool` exactly, since `True == 1`; TypeScript: a plain non-null object
+whose prototype is `Object.prototype` or `null`, `Array.isArray`, and `typeof` `"boolean"`). Because every table refusal has the same kind and
 no position, the order of these checks is not observable. A key such as `__proto__` or
 `constructor` is an ordinary code. A table exposes its `version` and three sets, `prefixes`,
 `atoms` and `metric` (the atoms whose value is true); it offers no operation that says whether
@@ -747,10 +748,18 @@ name and revision are the ones this refs implements. So a refresh that brings an
 pattern, or data naming a revision the code does not implement, fails loudly and forces a
 decision.
 
-A scheme then carries `grammar`, its name and revision, or none; `Scheme.matches` asks the
-grammar, and §3.2 step 5 reports a refusal. `with_grammars` returns a new registry. The
-grammar is part of the fingerprint (§4.6), so a change to what it accepts changes the
-fingerprint through its revision. A `LocalScheme` cannot declare a grammar.
+A scheme then carries `grammar`, its name and revision, or none; `Scheme` refuses a grammar
+paired with a pattern or `refused`, or a grammar name or revision this refs does not
+implement (`ValueError` / `Error`). `Scheme.matches` asks the grammar (boolean-only: any
+grammar `RefsError` returns false), and §3.2 step 5 reports a refusal. A named grammar's
+table-free check refuses with a `RefsError` carrying a 0-based code-point position into the
+local id, which `parse` shifts by the code points before the local id; if a grammar ever
+raises a positionless `RefsError`, `parse` re-raises it unchanged. Only `Registry.default()`
+carries the named grammars; a registry built another way (such as `Registry.from_document` /
+`fromDocument`) has none until `with_grammars` / `withGrammars` is applied. `with_grammars`
+returns a new registry. The grammar is part of the fingerprint (§4.6), so a change to what it
+accepts changes the fingerprint through its revision. A `LocalScheme` cannot declare a
+grammar.
 
 ## 9. The release check and the reference check
 

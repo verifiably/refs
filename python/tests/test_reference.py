@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import refs
-from refs import RefsError, Registry, UcumTables, parse_ucum_table
+from refs import Grammar, RefsError, Registry, UcumTables, parse_ucum_table
 from refs.ids import parse
 from refs.reference import check_reference, check_release
 from refs.vocab import parse_vocabularies
@@ -58,10 +58,18 @@ def test_resolution_oracle(row):
 
 def test_check_release_alone():
     vocabularies = CONTEXTS["declared"]
+    check_release(parse("ucum:m", REG), "t1", vocabularies)
     check_release(parse("ucum:m", REG), "t0", vocabularies)
+    check_release(parse("mesh:D009101", REG), None, vocabularies)
     with pytest.raises(RefsError) as e:
         check_release(parse("ucum:m", REG), None, vocabularies)
     assert (e.value.kind, e.value.position) == ("release_required", None)
+    with pytest.raises(RefsError) as e:
+        check_release(parse("ucum:m", REG), "t9", vocabularies)
+    assert (e.value.kind, e.value.position) == ("unknown_release", None)
+    with pytest.raises(RefsError) as e:
+        check_release(parse("mesh:D009101", REG), "2026", vocabularies)
+    assert (e.value.kind, e.value.position) == ("release_forbidden", None)
 
 
 def test_undeclared_ucum_with_tables_says_to_declare_the_vocabulary():
@@ -102,7 +110,7 @@ def test_a_forbidden_release_says_to_declare_the_vocabulary():
 @pytest.mark.parametrize("text", ["ucum:km/s", "ncbitaxon:9606"])
 def test_tables_that_are_not_a_collection_are_a_type_error(bad, text):
     release = "t1" if text.startswith("ucum") else None
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="tables must be a UcumTables"):
         check_reference(text, release, REG, CONTEXTS["declared"], bad)  # pyright: ignore[reportArgumentType]
 
 
@@ -112,3 +120,38 @@ def test_a_table_cannot_be_changed_through_its_instance_dict():
     with pytest.raises(RefsError) as e:
         check_reference("ucum:hz", "t1", REG, CONTEXTS["declared"], UcumTables([T1]))
     assert e.value.kind == "unknown_unit"
+
+
+def test_check_reference_ignores_a_subclass_get_override():
+    class SpoofTables(UcumTables):
+        def get(self, version: str):
+            return T1
+
+    spoof = SpoofTables([TABLES["t2"]])
+    with pytest.raises(RefsError) as e:
+        check_reference("ucum:m", "t1", REG, CONTEXTS["declared"], spoof)
+    assert (e.value.kind, e.value.position) == ("no_table", None)
+    with pytest.raises(RefsError) as e:
+        check_reference("ucum:m", "t2", REG, CONTEXTS["two_releases"], spoof)
+    assert (e.value.kind, e.value.position) == ("unknown_unit", 5)
+
+
+def test_check_reference_refuses_an_uninitialized_collection_subclass():
+    class UninitializedTables(UcumTables):
+        def __init__(self) -> None:
+            pass
+
+    with pytest.raises(TypeError):
+        check_reference("ucum:m", "t1", REG, CONTEXTS["declared"], UninitializedTables())
+
+
+def test_unknown_unit_position_counts_code_points_before_local_id():
+    doc = {
+        "version": "v",
+        "prefixes": {"ucum": {"name": "U", "pattern": None, "uri_format": None, "synonyms": ["😀"]}},
+    }
+    reg = Registry.from_document(doc).with_grammars({"ucum": Grammar("ucum", 1)})
+    vocab = parse_vocabularies({"ucum": {"issuer": "external", "release": "t1"}}, reg)
+    with pytest.raises(RefsError) as e:
+        check_reference("😀:hz", "t1", reg, vocab, UcumTables([T1]))
+    assert (e.value.kind, e.value.position) == ("unknown_unit", 2)

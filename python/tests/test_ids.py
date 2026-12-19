@@ -5,11 +5,12 @@ import os
 import subprocess
 import sys
 import tomllib
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from refs import Curie, Grammar, LocalScheme, RefsError, Registry, Scheme, parse
+from refs import GRAMMARS, Curie, Grammar, LocalScheme, RefsError, Registry, Scheme, parse
 
 FIXTURES = Path(__file__).parents[2] / "fixtures"
 
@@ -108,18 +109,69 @@ def test_every_shared_local_scheme_is_in_the_default_registry(registry):
         assert registry.is_local(prefix) and not registry.is_upstream(prefix)
 
 
-def test_ucum_scheme_declares_its_grammar(registry):
-    scheme = registry.scheme("ucum")
-    assert scheme.grammar == Grammar("ucum", 1) and scheme.pattern is None
-    assert scheme.matches("km/s") and not scheme.matches("m s")
-    assert registry.scheme("hgnc").grammar is None
-
-
-def test_grammar_survives_with_local(registry):
-    reg = registry.with_local([LocalScheme("lit.x", "x", "^[0-9]+$", None, "test", "lit")])
-    assert reg.scheme("ucum").grammar == Grammar("ucum", 1)
-
-
 def test_grammar_is_frozen_data():
     with pytest.raises(AttributeError):
         Grammar("ucum", 1).revision = 2  # type: ignore[misc]
+
+
+def test_grammars_mapping_is_immutable():
+    with pytest.raises(TypeError):
+        GRAMMARS["ucum"] = (1, lambda _local: None)  # type: ignore[index]
+
+
+def test_scheme_refuses_grammar_with_pattern_or_refused():
+    with pytest.raises(ValueError, match="pattern"):
+        Scheme("ucum", "U", "^[a-z]+$", None, (), None, None, Grammar("ucum", 1))
+    with pytest.raises(ValueError, match="refused"):
+        Scheme("ucum", "U", None, None, (), None, "bad", Grammar("ucum", 1))
+
+
+def test_scheme_refuses_unimplemented_grammar_or_revision():
+    for bad in (Grammar("ucum", 99), Grammar("ucum", True), Grammar("ucum", 1.0), Grammar("ucum", Decimal(1))):  # type: ignore[arg-type]
+        with pytest.raises(ValueError, match="revision"):
+            Scheme("ucum", "U", None, None, (), None, None, bad)
+    with pytest.raises(ValueError, match="implements no grammar"):
+        Scheme("ucum", "U", None, None, (), None, None, Grammar("nope", 1))
+
+
+def test_scheme_check_raises_value_error_for_unimplemented_grammar():
+    for bad in (Grammar("nope", 1), Grammar("ucum", 99), Grammar("ucum", 1.0), Grammar("ucum", Decimal(1))):  # type: ignore[arg-type]
+        scheme = object.__new__(Scheme)
+        for name, value in (
+            ("prefix", "u"),
+            ("name", "U"),
+            ("pattern", None),
+            ("uri_format", None),
+            ("synonyms", ()),
+            ("issued_by", None),
+            ("refused", None),
+            ("grammar", bad),
+        ):
+            object.__setattr__(scheme, name, value)
+        with pytest.raises(ValueError):
+            scheme.check("m")
+
+
+def test_parse_counts_code_points_before_local_id():
+    doc = {
+        "version": "v",
+        "prefixes": {"ucum": {"name": "U", "pattern": None, "uri_format": None, "synonyms": ["😀"]}},
+    }
+    reg = Registry.from_document(doc).with_grammars({"ucum": Grammar("ucum", 1)})
+    with pytest.raises(RefsError) as e:
+        parse("😀:m s", reg)
+    assert (e.value.kind, e.value.position) == ("malformed", 3)
+
+
+def test_parse_reraises_positionless_grammar_error_unchanged(monkeypatch, registry):
+    from types import MappingProxyType
+
+    import refs.ids
+
+    def refuse_without_position(_local: str) -> None:
+        raise RefsError("malformed", "positionless")
+
+    monkeypatch.setattr(refs.ids, "GRAMMARS", MappingProxyType({"ucum": (1, refuse_without_position)}))
+    with pytest.raises(RefsError) as e:
+        parse("ucum:m", registry)
+    assert (e.value.kind, e.value.detail, e.value.position) == ("malformed", "positionless", None)

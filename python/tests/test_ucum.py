@@ -241,6 +241,7 @@ def test_a_collection_cannot_be_changed_after_it_is_built():
         ("v", [], {"m2"}, set()),
         ("v", ["k1"], {"m"}, set()),
         ("v", [], {"m"}, {"s"}),
+        ("v", [], set(), set()),
         (None, [], {"m"}, set()),
     ],
 )

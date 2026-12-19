@@ -35,7 +35,8 @@ Python only); refs ships no UCUM or QUDT content. Bioregistry gives `qudt.unit`
 no pattern, so any non-empty name parses, and membership in a QUDT release is the holder's check.
 `refs.rewrite` (`rewrite`, `samples`) is vendoring tooling, outside the parity contract.
 
-`Registry.default()` is the bundled Bioregistry snapshot plus refs' shared local schemes.
+`Registry.default()` is the bundled Bioregistry snapshot plus refs' shared local schemes,
+amendments, and named grammars.
 The registry data is `registry/` at the repository root, copied into `src/refs/data/` by
 `just registry-sync` (gitignored, shipped in both the sdist and wheel). Run setup or
 registry-sync before building from a checkout; a wheel built from the sdist needs

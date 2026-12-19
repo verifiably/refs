@@ -3,7 +3,7 @@
  * Imports nothing from nodes. The facet applies `checkRelease` itself and never `checkReference`. */
 
 import { RefsError } from "./errors.js";
-import { type Curie, parseCurie } from "./ids.js";
+import { type Curie, localOffset, parseCurie } from "./ids.js";
 import type { Registry } from "./registry.js";
 import { NAME as UCUM_NAME, type UcumTables, isUcumTables, resolveUnits, tableFor } from "./ucum.js";
 import { type Vocabulary, releases } from "./vocab.js";
@@ -14,19 +14,20 @@ export function checkRelease(
   release: string | null,
   vocabularies: ReadonlyMap<string, Vocabulary>,
 ): void {
+  const pinned = release ?? null;
   const vocabulary = vocabularies.get(curie.prefix);
   if (vocabulary === undefined) {
-    if (release !== null)
+    if (pinned !== null)
       throw new RefsError(
         "release_forbidden",
         `${curie.prefix} is not a declared vocabulary: declare it to pin a release, or drop the release`,
       );
-  } else if (release === null) {
+  } else if (pinned === null) {
     throw new RefsError("release_required", `${curie.prefix} is a vocabulary, so a release is required`);
-  } else if (!releases(vocabulary).has(release)) {
+  } else if (!releases(vocabulary).has(pinned)) {
     throw new RefsError(
       "unknown_release",
-      `release ${JSON.stringify(release)} is not the current release ${JSON.stringify(vocabulary.release)} or one of ${JSON.stringify(vocabulary.accepted)}`,
+      `release ${JSON.stringify(pinned)} is not the current release ${JSON.stringify(vocabulary.release)} or one of ${JSON.stringify(vocabulary.accepted)}`,
     );
   }
 }
@@ -40,25 +41,25 @@ export function checkReference(
   tables: UcumTables | null = null,
 ): Curie {
   if (tables !== null && !isUcumTables(tables)) throw new TypeError("tables must be a UcumTables or null");
+  const pinned = release ?? null;
   const curie = parseCurie(text, registry);
-  checkRelease(curie, release, vocabularies);
+  checkRelease(curie, pinned, vocabularies);
   const grammar = registry.scheme(curie.prefix).grammar;
   if (tables === null || grammar === null || grammar.name !== UCUM_NAME) return curie;
-  if (release === null) {
+  if (pinned === null) {
     throw new RefsError(
       "release_required",
       `${curie.prefix} is checked against tables, so a release is required; declare the vocabulary`,
     );
   }
-  const table = tableFor(tables, release);
+  const table = tableFor(tables, pinned);
   if (table === undefined)
-    throw new RefsError("no_table", `the collection has no table for release ${JSON.stringify(release)}`);
+    throw new RefsError("no_table", `the collection has no table for release ${JSON.stringify(pinned)}`);
   try {
     resolveUnits(curie.local, table);
   } catch (error) {
     if (!(error instanceof RefsError) || error.position === undefined) throw error;
-    const offset = [...text.slice(0, text.indexOf(":") + 1)].length;
-    throw new RefsError(error.kind, error.detail, offset + error.position);
+    throw new RefsError(error.kind, error.detail, localOffset(text) + error.position);
   }
   return curie;
 }

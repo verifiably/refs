@@ -152,7 +152,49 @@ describe("ucum tables unit tests", () => {
   test("a table cannot be constructed directly", () => {
     const Ctor = root.UcumTable as unknown as new (...args: unknown[]) => unknown;
     expect(() => new Ctor("v", new Set(), new Set(), new Set())).toThrow();
-    expect(Object.getOwnPropertyNames(root.UcumTable).sort()).toEqual(["length", "name", "prototype"]);
+    const standard = new Set(Object.getOwnPropertyNames(class {}));
+    const extras = Object.getOwnPropertyNames(root.UcumTable).filter((name) => !standard.has(name));
+    expect(extras).toEqual([]);
+    expect(Object.getOwnPropertySymbols(root.UcumTable)).toEqual([]);
+  });
+
+  test("table getters throw TypeError on a non-table receiver", () => {
+    for (const name of ["prefixes", "atoms", "metric"] as const) {
+      const getter = Object.getOwnPropertyDescriptor(root.UcumTable.prototype, name)?.get;
+      expect(getter).toBeTypeOf("function");
+      expect(() => getter?.call({})).toThrow(TypeError);
+      expect(() => getter?.call(Object.create(root.UcumTable.prototype))).toThrow(TypeError);
+    }
+  });
+
+  test("parseUcumTable refuses non-plain objects and accepts null-prototype objects", () => {
+    class FakeDoc {
+      version = "v";
+      prefixes: string[] = [];
+      atoms = { m: true };
+    }
+    class FakeAtoms {
+      m = true;
+    }
+    for (const bad of [
+      new Map(),
+      new Date(),
+      new FakeDoc(),
+      Object.assign(new Date(), { version: "v", prefixes: [], atoms: { m: true } }),
+      { version: "v", prefixes: [], atoms: new FakeAtoms() },
+      { version: "v", prefixes: [], atoms: Object.assign(new Date(), { m: true }) },
+    ]) {
+      const e = refusal(() => parseUcumTable(bad));
+      expect([e.kind, e.position]).toEqual(["invalid_table", undefined]);
+    }
+    const nullProtoAtoms = Object.assign(Object.create(null), { m: true });
+    const nullProtoDoc = Object.assign(Object.create(null), {
+      version: "v",
+      prefixes: [],
+      atoms: nullProtoAtoms,
+    });
+    const table = parseUcumTable(nullProtoDoc);
+    expect([...table.atoms]).toEqual(["m"]);
   });
 
   test("a collection does not follow later changes to its sequence", () => {

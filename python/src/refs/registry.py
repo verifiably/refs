@@ -176,7 +176,11 @@ class Registry:
             implemented = GRAMMARS.get(grammar.name)
             if implemented is None:
                 raise ValueError(f"grammar for {prefix!r}: refs implements no grammar {grammar.name!r}")
-            if implemented[0] != grammar.revision:
+            if (
+                isinstance(grammar.revision, bool)
+                or not isinstance(grammar.revision, int)
+                or implemented[0] != grammar.revision
+            ):
                 raise ValueError(
                     f"grammar for {prefix!r}: {grammar.name!r} revision {grammar.revision}, "
                     f"but this refs implements revision {implemented[0]}"
@@ -226,6 +230,8 @@ def local_schemes_from_table(table: Mapping[str, Any]) -> list[LocalScheme]:
     """The schemes of `local-schemes.toml`'s `schemes` table. Each entry holds exactly the four
     string keys `name`, `pattern`, `uri_format` and `why`; anything else is a data bug, refused
     here rather than left to change the fingerprint."""
+    if not isinstance(table, Mapping):
+        raise ValueError("local-schemes.toml: 'schemes' must be a table")  # noqa: TRY004
     schemes: list[LocalScheme] = []
     for prefix, body in table.items():
         if not isinstance(body, Mapping):
@@ -248,6 +254,8 @@ _AMENDMENT_KEYS = ("pattern", "amends", "why")
 def amendments_from_table(table: Mapping[str, Any]) -> dict[str, Amendment]:
     """The amendments of `amendments.toml`'s `amendments` table. Each entry holds exactly the string keys
     `pattern`, `amends` and `why`; anything else is a data bug."""
+    if not isinstance(table, Mapping):
+        raise ValueError("amendments.toml: 'amendments' must be a table")  # noqa: TRY004
     amendments: dict[str, Amendment] = {}
     for prefix, body in table.items():
         if not isinstance(body, Mapping):
@@ -270,6 +278,8 @@ _GRAMMAR_KEYS = ("grammar", "revision", "why")
 def grammars_from_table(table: Mapping[str, Any]) -> dict[str, Grammar]:
     """The grammars of `grammars.toml`'s `grammars` table. Each entry holds exactly the keys `grammar` (a string),
     `revision` (a positive integer, not a boolean) and `why` (a string); anything else is a data bug."""
+    if not isinstance(table, Mapping):
+        raise ValueError("grammars.toml: 'grammars' must be a table")  # noqa: TRY004
     grammars: dict[str, Grammar] = {}
     for prefix, body in table.items():
         if not isinstance(body, Mapping):

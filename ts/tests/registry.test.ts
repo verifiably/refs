@@ -6,7 +6,13 @@ import { pathToFileURL } from "node:url";
 import canonicalize from "canonicalize";
 import { describe, expect, test } from "vitest";
 import { Grammar, LocalScheme, RefsError, Registry } from "../src/index.js";
-import { amendmentsFromTable, grammarsFromTable, localSchemesFromTable, readData } from "../src/registry.js";
+import {
+  amendmentsFromTable,
+  grammarsFromTable,
+  localSchemesFromTable,
+  parseGrammarsToml,
+  readData,
+} from "../src/registry.js";
 import { loadFixture } from "./fixtures.js";
 
 interface Oracle {
@@ -249,6 +255,12 @@ describe("the shared local schemes table", () => {
   test("refuses a non-table entry", () => {
     expect(() => localSchemesFromTable({ "x.y": "text" })).toThrow(/x\.y/);
   });
+
+  test.each([3, null, ["x.y"], "text"])("table loaders refuse a non-table top-level value (%j)", (bad) => {
+    expect(() => localSchemesFromTable(bad as unknown as Record<string, unknown>)).toThrow(Error);
+    expect(() => amendmentsFromTable(bad as unknown as Record<string, unknown>)).toThrow(Error);
+    expect(() => grammarsFromTable(bad as unknown as Record<string, unknown>)).toThrow(Error);
+  });
 });
 
 test("Europe PMC preserves provider source/id identity", () => {
@@ -370,6 +382,33 @@ describe("named grammars", () => {
   test("missing grammars data names the sync recipe", () => {
     const empty = pathToFileURL(`${mkdtempSync(join(tmpdir(), "refs-data-"))}/`);
     expect(() => readData("grammars.toml", empty)).toThrow(/just registry-sync/);
+  });
+
+  test("parseGrammarsToml reads a valid grammars.toml", () => {
+    expect(parseGrammarsToml('[grammars.ucum]\ngrammar = "ucum"\nrevision = 1\nwhy = "w"\n')).toEqual(
+      new Map([["ucum", new Grammar("ucum", 1)]]),
+    );
+  });
+
+  test("parseGrammarsToml treats __proto__ prefix and key as ordinary data", () => {
+    const parsed = parseGrammarsToml('[grammars.__proto__]\ngrammar = "ucum"\nrevision = 1\nwhy = "w"\n');
+    expect(parsed).toEqual(new Map([["__proto__", new Grammar("ucum", 1)]]));
+    expect(() => DEFAULT.withGrammars(parsed)).toThrow(/not a canonical prefix/);
+    expect(() =>
+      parseGrammarsToml('[grammars.ucum]\ngrammar = "ucum"\nrevision = 1\nwhy = "w"\n__proto__ = "x"\n'),
+    ).toThrow(/unknown key "__proto__"/);
+  });
+
+  test.each([
+    ["extra top-level key", "[grammars]\n[other]\n", /exactly one top-level key/],
+    ["missing grammars key", "[other]\n", /exactly one top-level key/],
+    ["non-table grammars", "grammars = 3\n", /must be a table/],
+    ["array grammars", "grammars = []\n", /must be a table/],
+    ["float revision", '[grammars.ucum]\ngrammar = "ucum"\nrevision = 1.0\nwhy = "w"\n', /positive integer/],
+    ["zero revision", '[grammars.ucum]\ngrammar = "ucum"\nrevision = 0\nwhy = "w"\n', /positive integer/],
+    ["boolean revision", '[grammars.ucum]\ngrammar = "ucum"\nrevision = true\nwhy = "w"\n', /positive integer/],
+  ])("parseGrammarsToml refuses: %s", (_name, raw, pattern) => {
+    expect(() => parseGrammarsToml(raw)).toThrow(pattern);
   });
 });
 
