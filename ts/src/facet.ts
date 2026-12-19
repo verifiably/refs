@@ -14,8 +14,8 @@ import type { Vocabulary } from "./vocab.js";
 export const FACET = "refs/about";
 
 // `release` is a string or absent: a null is refused, as in the Python package.
-const EntrySchema = z.object({ id: z.string(), release: z.string().optional() }).strict();
-const AboutSchema = z.object({ entries: z.array(EntrySchema) }).strict();
+const EntrySchema = z.strictObject({ id: z.string(), release: z.string().optional() });
+const AboutSchema = z.strictObject({ entries: z.array(EntrySchema) });
 
 // Type aliases, not interfaces: a facet payload is a `Record<string, unknown>`, which an
 // interface (no implicit index signature) is not assignable to.
@@ -45,7 +45,9 @@ function firstViolation(
 ): string | null {
   const shape = AboutSchema.safeParse(payload);
   if (!shape.success) {
-    const issues = shape.error.issues.map((i) => `${i.path.join(".") || "payload"}: ${i.message}`).join("; ");
+    const issues = shape.error.issues
+      .map((i) => `${i.path.map(String).join(".") || "payload"}: ${i.message}`)
+      .join("; ");
     return `malformed payload: ${issues}`;
   }
   const { entries } = shape.data;

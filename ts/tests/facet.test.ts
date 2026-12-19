@@ -1,5 +1,6 @@
 import { FacetError, type Node, makeNode } from "@verifiably/nodes";
 import { describe, expect, test } from "vitest";
+import { ZodError } from "zod";
 import {
   FACET,
   LocalScheme,
@@ -82,6 +83,52 @@ describe("aboutFacet", () => {
     const message = facetError(() => INVARIANT(node({ [FACET]: payload }))).message;
     expect(message).toContain("mesh:D009101");
     expect(message).not.toContain("KIF14");
+  });
+
+  test("wraps Zod schema failures in FacetError with formatted paths", () => {
+    const base = node({});
+    const cases: [string, Node, string[]][] = [
+      [
+        "root non-object",
+        { ...base, facets: { [FACET]: "not-an-object" as unknown as Record<string, unknown> } },
+        ["malformed payload: payload:"],
+      ],
+      [
+        "top-level unknown key",
+        node({ [FACET]: { entries: [{ id: "mesh:D009101" }], extra: 1 } }),
+        ["malformed payload: payload:"],
+      ],
+      [
+        "entry unknown key",
+        node({ [FACET]: { entries: [{ id: "mesh:D009101", note: "x" }] } }),
+        ["malformed payload: entries.0:"],
+      ],
+      [
+        "null release",
+        node({ [FACET]: { entries: [{ id: "mesh:D009101", release: null }] } }),
+        ["malformed payload: entries.0.release:"],
+      ],
+      [
+        "multiple entry field errors",
+        node({ [FACET]: { entries: [{ id: 1, release: null }] } }),
+        ["malformed payload: entries.0.id:", "; entries.0.release:"],
+      ],
+    ];
+    for (const [label, candidate, expected] of cases) {
+      let caught: unknown;
+      try {
+        INVARIANT(candidate);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught, label).toBeInstanceOf(FacetError);
+      expect(caught, label).not.toBeInstanceOf(ZodError);
+      const message = (caught as FacetError).message;
+      expect(message, label).toContain(`topic:t: ${FACET}: `);
+      for (const fragment of expected) {
+        expect(message, label).toContain(fragment);
+      }
+    }
   });
 });
 
