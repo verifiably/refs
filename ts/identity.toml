@@ -1,0 +1,8 @@
+# What this subsystem is. `python3 ../tools/ops-docs write` (or `just docs` at the
+# repository root) renders it into ts/README.md and ts/AGENTS.md.
+# Reference: ops docs/project-guides.md (Identity records).
+name = "@verifiably/refs"
+purpose = "TypeScript implementation of refs CURIE parsing, registry, and facet"
+abstract = """
+The TypeScript package (`@verifiably/refs`) implementing the refs portable contract at parity with Python over the shared `../fixtures/` oracles. Provides a camelCase API for the pattern dialect, CURIE parsing, pinned Bioregistry lookup, vocabularies, UCUM and reference checks, and the `refs/about` facet for `@verifiably/nodes`.
+"""
