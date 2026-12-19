@@ -148,8 +148,9 @@ holder's check.
   offline gene and protein crosswalk library. The `science` package itself does not
   import refs.
 - **beliefs** (Python, development dependency): the tools that admit held UCUM and QUDT
-  releases, and their tests. The `beliefs` package itself does not import refs.
-- Intended consumer (not yet wired): **mindful**.
+  releases, and their tests.
+- Intended consumers (not yet wired): **mindful**, and the **beliefs** package itself,
+  for its vocabulary bindings.
 
 ## Layout
 
