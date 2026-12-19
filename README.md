@@ -144,7 +144,12 @@ holder's check.
   across its scientific resource catalog.
 - **lit** (Python): `refs/about` facet validation and payload construction on `paper`
   nodes against declared vocabularies.
-- Intended consumers (not yet wired): **beliefs**, **science** and **mindful**.
+- **science** (Python): identifier parsing and release checks in `science_crosswalk`, its
+  offline gene and protein crosswalk library. The `science` package itself does not
+  import refs.
+- **beliefs** (Python, development dependency): the tools that admit held UCUM and QUDT
+  releases, and their tests. The `beliefs` package itself does not import refs.
+- Intended consumer (not yet wired): **mindful**.
 
 ## Layout
 
