@@ -4,5 +4,5 @@
 name = "verifiably-refs"
 purpose = "Python implementation of refs CURIE parsing, registry, and facet"
 abstract = """
-The Python distribution (`verifiably-refs`, import `refs`) for parsing, validating, and recording vocabulary identifiers against a pinned Bioregistry snapshot and local schemes. Provides the `refs/about` facet for `nodes`, named grammars including UCUM release checks, and offline registry vendoring tools. Consumed by quarry and lit.
+The Python distribution (`verifiably-refs`, import `refs`) for parsing, validating, and recording vocabulary identifiers against a pinned Bioregistry snapshot and local schemes. Provides the `refs/about` facet for `nodes`, named grammars including UCUM release checks, and offline registry vendoring tools.
 """

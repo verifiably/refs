@@ -45,7 +45,7 @@ Guarantees fall into three conformance tiers:
 
 **Names.** The Python and TypeScript APIs differ only in spelling. The facet's names
 (`FACET`, `about_facet`, `build_about`) live in `refs.facet`, the only Python module that
-imports nodes, and are not exported from `refs`; every other Python name is exported from
+imports nodes, and are not exported from `refs`; every other name below is exported from
 `refs`.
 
 | Concept | Python (`refs`, except where a module is named) | TypeScript (`@verifiably/refs`) |

@@ -36,11 +36,11 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
   `just check` runs `just check-hygiene` then `just check-code`, and `just gate` runs
   `just check` then `just test`.
 - Checkout-local `.tt.toml` (`automatic_broad = false`) governs `test`, `test-fast`,
-  `ci-python`, and `ci-typescript`; `just check-code` runs by default. Local hooks in
+  `ci-python`, and `ci-typescript`; `just check-code` runs by default. The hooks in
   `.githooks/` time mandatory hygiene (`hook-pre-commit`, `hook-pre-commit-docs`,
-  `hook-pre-push`, `hook-pre-push-fast`) and run `just check-code` while skipping broad
-  targets locally and enforcing `just ci-python` and `just ci-typescript` in
-  `.github/workflows/ci.yml` on every branch push to `origin`. Use `just test-full` or
+  `hook-pre-push`, `hook-pre-push-fast`) and, except for a docs-only commit, run
+  `just check-code`. `.github/workflows/ci.yml` runs the broad targets as `just ci-python`
+  and `just ci-typescript` on every branch push to `origin`. Use `just test-full` or
   `TT_FORCE=1 just gate` for deliberate local broad runs. Every
   recipe runs through `tools/tt`; do not call a test runner directly.
 
@@ -51,9 +51,9 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
 - `scripts/`: this project's maintenance scripts. `scripts/vendor_registry.py` is run by
   `just registry-vendor <version>`.
 - `tools/`: vendored from ops; never edit in place.
-- `registry/`: the vendored Bioregistry snapshot in the pattern dialect, its
-  `registry/SOURCES.toml`, the shared `registry/local-schemes.toml` and `registry/grammars.toml`
-  (which prefixes use a named grammar); the one copy.
+- `registry/`: the one copy of the vendored Bioregistry snapshot in the pattern dialect, its
+  `registry/SOURCES.toml`, and the shared `registry/local-schemes.toml`,
+  `registry/amendments.toml` and `registry/grammars.toml`.
   `just registry-sync` copies it into `python/src/refs/data/` and `ts/data/` (gitignored),
   and `registry-check` compares the copies with it.
 - `.githooks/`: git hooks; a fresh clone runs `git config core.hooksPath .githooks`. Beside

@@ -160,10 +160,10 @@ holder's check.
 | `python/` | The Python distribution (`verifiably-refs`); imports are `refs`. |
 | `ts/` | The TypeScript package (`@verifiably/refs`). |
 | `fixtures/` | The shared conformance oracles both packages read. |
-| `registry/` | The vendored Bioregistry snapshot in the pattern dialect, `SOURCES.toml`, the shared local schemes, and `grammars.toml` (which prefixes use a named grammar); each package carries a gitignored copy. |
+| `registry/` | The vendored Bioregistry snapshot in the pattern dialect, `SOURCES.toml`, and the shared local schemes, amendments and named grammars; each package carries a gitignored copy. |
 | `scripts/` | This project's maintenance scripts, including `vendor_registry.py`. |
 | `tools/` | Files vendored from ops (see `tools/README.md`). |
-| `.githooks/` | The pre-commit and pre-push hooks. |
+| `.githooks/` | The Git hooks. |
 
 ## Documentation
 
