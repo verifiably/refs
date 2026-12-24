@@ -1,6 +1,6 @@
 # The refs Standard
 
-Type: standard; document types 1. This is version 4 of the portable `refs` standard
+Type: standard; document types 1. This is version 5 of the portable `refs` standard
 for the Python (`python/src/refs/`) and TypeScript (`ts/src/`) implementations; the
 on-disk registry, vocabulary declaration and `refs/about` facet payload schemas it
 defines are currently unversioned. It specifies the pattern dialect, CURIE parsing, the pinned prefix registry,
@@ -809,11 +809,27 @@ not call `check_reference`. Fixture: `reference.json`.
 
 ## Versions
 
+- **5 — 2026-12-19:** No existing fixture verdict changed, nor did the default registry
+  fingerprint. In both languages `Scheme` refuses a grammar paired with a pattern or `refused`,
+  and a grammar name or revision this refs does not implement (§8.6). In Python, a `UcumTable`
+  built directly with no atoms is `invalid_table`. In TypeScript, a table document and its
+  `atoms` must be plain objects (§8.4), so a class instance or a `Date` with the right keys,
+  accepted before, is `invalid_table`; an `undefined` release is read as none (§9);
+  `grammars.toml` with `revision = 1.0` is refused, as in Python (§8.6); and the facet's
+  invariant (§6), on zod 4, accepts a `Date` or `Map` object that carries valid keys, which zod 3
+  refused. The `ucum` grammar stays at revision 1: the §8.4 change is a conformance fix, since a table
+  document is plain data and only objects without the plain prototype §8.4 names changed verdict.
+  Since 2026-12-18 a date-shaped `release` stored unquoted also validates (§6), because nodes
+  5.0 reads it as the string written; the facet's own rule is unchanged.
+
 - **4 — 2026-12-16:** The Bioregistry 0.16.2 snapshot (§4.1), vendored from the package release
   (§4.7). `qudt.unit` is now Bioregistry's, without a pattern, so its shared scheme is gone and
   refs no longer checks the shape of its local ids (§4.4); `cmpo`, deprecated upstream, is now
-  `unknown_prefix`; the patterns of `cls`, `docid`, `idpo` and `vmh.gene` changed. The default
-  registry fingerprint changed (the pinned value is in `fixtures/registry.json`).
+  `unknown_prefix`; the patterns of `cls`, `docid`, `idpo` and `vmh.gene` changed. Also the
+  `uniprot.isoform` amendment (§4.4a), which requires the isoform suffix and accepts it on every
+  UniProt accession: `uniprot.isoform:A6NFY7-2` now parses and bare `uniprot.isoform:A6NFY7` is
+  `malformed`. Each of the two changed the default registry fingerprint (the pinned value is in
+  `fixtures/registry.json`).
 
 - **3 — 2026-12-02:** Amendments (§4.4a, `registry/amendments.toml`) and the `doi` amendment that accepts
   a dotted registrant code (`10.1000.10/test`). The `doi` pattern is part of the fingerprint payload (§4.6), so
@@ -828,6 +844,8 @@ not call `check_reference`. Fixture: `reference.json`.
   and the scope sentence of §1, which now says refs holds no vocabulary's contents. The
   fingerprint payload gained `grammar` per scheme (§4.6), so the default registry
   fingerprint changed to `3aab9f1cae566545dd0f9b1bdab82b2fdbfd5aede77977ef2cd21c1d0963f01a`.
+  The twenty heliophysics shared local schemes (§4.4), added 2026-11-22, changed it again, to
+  `20e7a4e1e5ed9ef617a95dbbcd2d150a4c3d6d320e80a973bd77a079a6615ec5`.
 
 - **1 — 2026-10-29:** Initial portable standard across Python and TypeScript: the
   pattern dialect (§2), CURIE parsing and canonicalisation (§3), the pinned
