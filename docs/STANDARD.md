@@ -811,12 +811,14 @@ not call `check_reference`. Fixture: `reference.json`.
 
 - **5 — 2026-12-19:** No existing fixture verdict changed, nor did the default registry
   fingerprint. In both languages `Scheme` refuses a grammar paired with a pattern or `refused`,
-  and a grammar name or revision this refs does not implement (§8.6). In TypeScript, a table
-  document and its `atoms` must be plain objects (§8.4), so a class instance or a `Date` with the
-  right keys, accepted before, is `invalid_table`; an `undefined` release is read as none (§9);
-  and `grammars.toml` with `revision = 1.0` is refused, as in Python (§8.6). The `ucum` grammar
-  stays at revision 1: the §8.4 change is a conformance fix, since a table document is plain
-  data and no such document changed verdict, only TypeScript objects that were never one.
+  and a grammar name or revision this refs does not implement (§8.6). In Python, a `UcumTable`
+  built directly with no atoms is `invalid_table`. In TypeScript, a table document and its
+  `atoms` must be plain objects (§8.4), so a class instance or a `Date` with the right keys,
+  accepted before, is `invalid_table`; an `undefined` release is read as none (§9);
+  `grammars.toml` with `revision = 1.0` is refused, as in Python (§8.6); and the facet (§6), on
+  zod 4, accepts a `Date` or `Map` object that carries valid keys, which zod 3 refused. The
+  `ucum` grammar stays at revision 1: the §8.4 change is a conformance fix, since a table
+  document is plain data and only objects without the plain prototype §8.4 names changed verdict.
   Since 2026-12-18 a date-shaped `release` stored unquoted also validates (§6), because nodes
   5.0 reads it as the string written; the facet's own rule is unchanged.
 
