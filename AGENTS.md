@@ -78,7 +78,9 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
   `just registry-vendor`, then update the pinned fingerprint in `fixtures/registry.json`.
   A change to any accept-or-refuse verdict of a named grammar increases its revision in
   `registry/grammars.toml` (`docs/STANDARD.md` section 8.6), which moves the fingerprint.
-  A pattern a rewrite cannot express is refused and recorded, never hand-patched.
+  A pattern a rewrite cannot express is refused and recorded, never hand-patched. An upstream
+  pattern that contradicts the specification it names is replaced by an entry in
+  `registry/amendments.toml` (`docs/STANDARD.md` section 4.4a), which also moves the fingerprint.
 - Module boundary: the identifier, dialect, registry, vocabulary, `ucum` and `reference`
   modules import nothing from `nodes`; only the facet module does, and a test in each
   language enforces it. refs ships a facet and an invariant, never a kind.
