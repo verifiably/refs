@@ -1,0 +1,17 @@
+#!/bin/sh
+# Run `tasks check` when the tasks CLI is installed. It is the maintainers' host tool, so an
+# outside clone, with no CLI and no tasks configuration, skips it with a notice. A
+# configuration without the CLI is a broken host and fails. Run from the repository root.
+set -eu
+present() {
+    [ -e "$1" ] || [ -L "$1" ]
+}
+if command -v tasks >/dev/null 2>&1; then
+    exec tasks check
+fi
+config_home=${XDG_CONFIG_HOME:-${HOME:+$HOME/.config}}
+if present tasks/.config.toml || { [ -n "$config_home" ] && present "$config_home/tasks/projects.toml"; }; then
+    echo 'check-tasks: a tasks configuration is present, but tasks is not on PATH' >&2
+    exit 1
+fi
+echo 'check-tasks: tasks not found; skipping tasks check' >&2

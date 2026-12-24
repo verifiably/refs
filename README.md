@@ -24,8 +24,15 @@ Not published to PyPI or npm yet. A consumer takes a path dependency on a checko
 this repository: `python/` is the distribution `verifiably-refs` (import `refs`), `ts/`
 is `@verifiably/refs`. Both depend on the sibling `nodes` checkout.
 
-`just setup` links `nodes` into .siblings/nodes via `tools/tt` link-siblings, installs both
-packages and copies `registry/` into them. A fresh clone also runs
+A checkout needs `git`, `just`, `uv`, Python 3.11 or later and Node.js 20 or later with
+`npm` on `PATH`. Clone [`nodes`](https://github.com/verifiably/nodes) beside this repository,
+in a directory named `nodes`, and run its `just setup` first: `ts/` compiles against the
+TypeScript build that setup makes, which is not committed.
+
+Then `just setup` here links `nodes` into .siblings/nodes via `tools/tt` link-siblings,
+installs both packages and copies `registry/` into them. `just check-hygiene` runs
+`tasks check` with the maintainers' `tasks` CLI, and skips it with a notice where neither the
+CLI nor a configuration for it exists. A fresh clone also runs
 `git config core.hooksPath .githooks`. Checkout-local `.tt.toml` disables automatic
 broad checks (`just test-fast`, `just test`) so local `just check` and `just gate`
 run `just check-hygiene` and `just check-code` and skip broad targets while GitHub Actions
