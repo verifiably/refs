@@ -1,6 +1,12 @@
 #!/bin/sh
 # Installed by `git config core.hooksPath .githooks`. A merge (or pull) can change
-# registry/, and the packages' gitignored copies of it (python/src/refs/data/, ts/data/)
-# would then serve the old grammar to every editable consumer. Resync them. Git ignores
-# this hook's exit status, so a failure is only reported: run `just registry-sync` by hand.
-exec just registry-sync
+# registry/ or ts/src/, and the packages' gitignored data copies (python/src/refs/data/,
+# ts/data/) or compiled TypeScript build (ts/dist/) would then serve stale files to
+# editable and path-dependency consumers. Resync the data and, when ts/ dependencies are
+# installed, rebuild ts/dist/. Git ignores this hook's exit status, so a failure is only
+# reported: run `just registry-sync` and `(cd ts && npm run build)` by hand.
+set -eu
+just registry-sync
+if [ -x ts/node_modules/.bin/tsc ]; then
+    (cd ts && npm run --silent build)
+fi

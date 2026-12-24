@@ -11,8 +11,35 @@ the portable contract is `../docs/STANDARD.md`.
 
 Not published to npm yet; a consumer takes a path dependency on this directory (which
 depends on `@verifiably/nodes` via `../.siblings/nodes/ts`). Run `just setup` at the
-repository root to link siblings, run `npm ci`, and populate `data/` via
+repository root to link siblings, run `npm ci`, build `dist/`, and populate `data/` via
 `just registry-sync`.
+
+With repository hooks installed (`git config core.hooksPath .githooks`), `post-merge`
+and `post-checkout` refresh both `data/` and `dist/` (when `ts/` dependencies are
+installed). A path-dependency consumer working without hooks—or wanting to fail fast on
+a stale build—should check that `dist/` is present and at least as new as `src/`, and run
+`npm run build` in `ts/` when it is stale.
+
+## Bundling
+
+`Registry.default()` reads the four synced registry files from `../data/` relative to
+`import.meta.url`, which works when Node loads the package from `ts/dist/` but fails
+when a consumer bundles `@verifiably/refs` into its own output file (where `../data/` is
+the consumer's directory).
+
+A bundling consumer should copy this package's `data/` directory beside its bundle (for
+example `dist/refs-data/`, located via
+`join(dirname(createRequire(import.meta.url).resolve("@verifiably/refs")), "..", "data")`)
+and load the full default registry with:
+
+```ts
+const registry = Registry.fromDirectory(new URL("./refs-data/", import.meta.url));
+```
+
+`Registry.fromDirectory` accepts a filesystem path string or a `file:` `URL` (with or
+without a trailing slash) and loads the upstream snapshot, shared local schemes,
+amendments, and named grammars with the same pinned fingerprint as `Registry.default()`.
+`Registry.fromDocument` loads only the upstream snapshot (`bioregistry.json`).
 
 ## Scope
 
@@ -22,7 +49,8 @@ fingerprint and collisions), vocabulary declarations (`parseVocabularies`, `Voca
 the `refs/about` facet (`FACET`, `aboutFacet`), named grammars (`Grammar`), UCUM syntax
 (`checkUcum`), the table document and collection (`parseUcumTable`, `UcumTable`,
 `UcumTables`), and the release and reference checks (`checkRelease`, `checkReference`). Tier
-3, in both languages but without a parity obligation: `buildAbout`. Tier 3, Python only:
+3, in both languages but without a parity obligation: `buildAbout`. Tier 3, TypeScript only:
+`Registry.fromDirectory`. Tier 3, Python only:
 `rewrite`, `samples`, the vendoring tool, `load_vocabularies` (read a TOML file yourself and
 pass the parsed table to `parseVocabularies`), `load_ucum_essence` (convert a held
 `ucum-essence.xml` yourself and pass the table document to `parseUcumTable`) and the dialect

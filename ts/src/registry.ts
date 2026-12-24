@@ -3,6 +3,8 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import canonicalize from "canonicalize";
 import { parse as parseToml } from "smol-toml";
 import { checkPattern } from "./dialect.js";
@@ -67,16 +69,26 @@ export interface RegistryDocument {
   >;
 }
 
+function resolveDataPath(name: string, directory: string | URL): string {
+  if (typeof directory === "string") {
+    if (directory.length === 0) throw new Error("registry data directory must not be empty");
+    return join(directory, name);
+  }
+  return join(fileURLToPath(directory), name);
+}
+
 // The data directory sits beside src/ and dist/ in the package, so this resolves from both.
-export function readData(name: string, directory: URL = new URL("../data/", import.meta.url)): string {
+export function readData(name: string, directory: string | URL = new URL("../data/", import.meta.url)): string {
+  const filePath = resolveDataPath(name, directory);
   try {
-    return readFileSync(new URL(name, directory), "utf-8");
+    return readFileSync(filePath, "utf-8");
   } catch (e) {
     // The data directory is a gitignored copy of registry/, so a fresh checkout lacks it.
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new Error(`refs registry data ${JSON.stringify(name)} is missing; run \`just registry-sync\``, {
-        cause: e,
-      });
+      throw new Error(
+        `refs registry data ${JSON.stringify(name)} is missing at ${JSON.stringify(filePath)}; run \`just registry-sync\``,
+        { cause: e },
+      );
     }
     throw e;
   }
@@ -276,22 +288,35 @@ export class Registry {
     return new Registry(doc.version, schemes, lookup, new Set());
   }
 
+  /** Load a full registry (upstream snapshot, shared local schemes, amendments and named grammars)
+   * from `directory`, which holds the files synced from `registry/`. Intended for bundled
+   * TypeScript consumers that place the package's `data/` files beside their own bundle. */
+  static fromDirectory(directory: string | URL): Registry {
+    const upstream = Registry.fromDocument(JSON.parse(readData("bioregistry.json", directory)) as RegistryDocument);
+    const shared = parseToml(readData("local-schemes.toml", directory)) as Record<string, unknown>;
+    const sharedKeys = Object.keys(shared);
+    if (sharedKeys.length !== 1 || sharedKeys[0] !== "schemes") {
+      throw new Error(
+        `local-schemes.toml must have exactly one top-level key, "schemes"; found ${JSON.stringify(sharedKeys.sort())}`,
+      );
+    }
+    const amended = parseToml(readData("amendments.toml", directory)) as Record<string, unknown>;
+    const amendedKeys = Object.keys(amended);
+    if (amendedKeys.length !== 1 || amendedKeys[0] !== "amendments") {
+      throw new Error(
+        `amendments.toml must have exactly one top-level key, "amendments"; found ${JSON.stringify(amendedKeys.sort())}`,
+      );
+    }
+    return upstream
+      .withLocal(localSchemesFromTable(shared.schemes as Record<string, unknown>))
+      .withAmendments(amendmentsFromTable(amended.amendments as Record<string, unknown>))
+      .withGrammars(parseGrammarsToml(readData("grammars.toml", directory)));
+  }
+
   /** The bundled snapshot, refs' shared local schemes, the amendments, then the named grammars. */
   static default(): Registry {
     if (defaultRegistry === undefined) {
-      const upstream = Registry.fromDocument(JSON.parse(readData("bioregistry.json")) as RegistryDocument);
-      const shared = (parseToml(readData("local-schemes.toml")) as { schemes: Record<string, unknown> }).schemes;
-      const amended = parseToml(readData("amendments.toml")) as Record<string, unknown>;
-      const amendedKeys = Object.keys(amended);
-      if (amendedKeys.length !== 1 || amendedKeys[0] !== "amendments") {
-        throw new Error(
-          `amendments.toml must have exactly one top-level key, "amendments"; found ${JSON.stringify(amendedKeys.sort())}`,
-        );
-      }
-      const withShared = upstream
-        .withLocal(localSchemesFromTable(shared))
-        .withAmendments(amendmentsFromTable(amended.amendments as Record<string, unknown>));
-      defaultRegistry = withShared.withGrammars(parseGrammarsToml(readData("grammars.toml")));
+      defaultRegistry = Registry.fromDirectory(new URL("../data/", import.meta.url));
     }
     return defaultRegistry;
   }
