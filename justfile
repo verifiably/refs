@@ -52,7 +52,7 @@ registry_check_cmd := "(want=$(cd registry && sha256sum -- *); for d in " + regi
 setup_cmd := "python3 tools/tt link-siblings nodes && test -f .siblings/nodes/python/pyproject.toml"
 
 # Broad policy and hosted evidence interfaces. Keep CI ref coverage undeclared until activation.
-check_hygiene_cmd := "python3 tools/ops-check && python3 tools/ops-docs check && " + registry_check_cmd + " && tasks check"
+check_hygiene_cmd := "python3 tools/ops-check && python3 tools/ops-docs check && " + registry_check_cmd + " && sh scripts/check-tasks"
 check_code_cmd := py_check_cmd + " && " + ts_check_cmd
 docs_paths := "*.md docs/*"
 docs_check_cmd := check_hygiene_cmd

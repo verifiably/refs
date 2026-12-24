@@ -32,9 +32,10 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
   (the TypeScript run builds the package first). `just test-full` (`TT_FORCE=1 just test`)
   forces the full local suite.
 - `just check-hygiene`: `ops-check`, `ops-docs check`, `registry-check`, and `tasks check`
-  (always runs). `just check-code`: ruff and pyright on `python/`, `tsc` and biome on `ts/`.
-  `just check` runs `just check-hygiene` then `just check-code`, and `just gate` runs
-  `just check` then `just test`.
+  (always runs; `scripts/check-tasks` skips the last, with a notice, only where neither the
+  `tasks` CLI nor a configuration for it exists). `just check-code`: ruff and pyright on
+  `python/`, `tsc` and biome on `ts/`. `just check` runs `just check-hygiene` then
+  `just check-code`, and `just gate` runs `just check` then `just test`.
 - Checkout-local `.tt.toml` (`automatic_broad = false`) governs `test`, `test-fast`,
   `ci-python`, and `ci-typescript`; `just check-code` runs by default. The hooks in
   `.githooks/` time mandatory hygiene (`hook-pre-commit`, `hook-pre-commit-docs`,
@@ -49,7 +50,7 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
 - `docs/STANDARD.md`: the authority.
 - `python/`, `ts/`: the two packages; `fixtures/`: the shared conformance oracles both read.
 - `scripts/`: this project's maintenance scripts. `scripts/vendor_registry.py` is run by
-  `just registry-vendor <version>`.
+  `just registry-vendor <version>`, `scripts/check-tasks` by `just check-hygiene`.
 - `tools/`: vendored from ops; never edit in place.
 - `registry/`: the one copy of the vendored Bioregistry snapshot in the pattern dialect, its
   `registry/SOURCES.toml`, and the shared `registry/local-schemes.toml`,
