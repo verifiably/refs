@@ -1045,6 +1045,24 @@ def test_check_tasks_skips_with_a_notice_on_an_outside_clone(front_door: FrontDo
     assert "skipping tasks check" in result.stderr
 
 
+def test_check_tasks_skips_when_home_and_xdg_are_unset(front_door: FrontDoor) -> None:
+    result = front_door.run(
+        ["/usr/bin/env", "-u", "HOME", "-u", "XDG_CONFIG_HOME", "/bin/sh", str(REPO / "scripts" / "check-tasks")],
+        extra_env={"PATH": str(front_door.bin_dir)},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "skipping tasks check" in result.stderr
+
+
+def test_check_tasks_counts_a_dangling_configuration_link_as_present(front_door: FrontDoor) -> None:
+    path = front_door.config / "tasks" / "projects.toml"
+    path.parent.mkdir(parents=True)
+    path.symlink_to(front_door.tmp / "missing.toml")
+    result = run_check_tasks(front_door)
+    assert result.returncode == 1
+    assert "tasks is not on PATH" in result.stderr
+
+
 @pytest.mark.parametrize("marker", ["repo", "xdg", "home"])
 def test_check_tasks_fails_when_tasks_is_configured_but_missing(front_door: FrontDoor, marker: str) -> None:
     extra_env: dict[str, str] = {}
