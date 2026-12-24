@@ -1,11 +1,17 @@
 #!/bin/sh
 # Installed by `git config core.hooksPath .githooks`. Arguments: previous HEAD, new HEAD,
 # and 1 for a branch checkout or 0 for a file checkout. A branch checkout can change
-# registry/, so resync the packages' gitignored copies of it (python/src/refs/data/,
-# ts/data/); a file checkout (`git checkout -- path`) changes no branch and is skipped.
+# registry/ or ts/src/, so resync the packages' gitignored data copies
+# (python/src/refs/data/, ts/data/) and, when ts/ dependencies are installed, rebuild
+# ts/dist/. A file checkout (`git checkout -- path`) changes no branch and is skipped.
 # Git ignores this hook's exit status, so a failure is only reported: run
-# `just registry-sync` by hand. `git worktree add` runs this hook too, in the new
-# worktree, before `just setup` has run: the sync then creates the data directories, which
-# is harmless.
-[ "$3" = 1 ] || exit 0
-exec just registry-sync
+# `just registry-sync` and `(cd ts && npm run build)` by hand. `git worktree add` runs
+# this hook too, in the new worktree, before `just setup` has run: the sync then creates
+# the data directories and the TypeScript build is skipped until `just setup` installs
+# ts/node_modules.
+set -eu
+[ "${3:-0}" = 1 ] || exit 0
+just registry-sync
+if [ -x ts/node_modules/.bin/tsc ]; then
+    (cd ts && npm run --silent build)
+fi

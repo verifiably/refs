@@ -30,7 +30,7 @@ in a directory named `nodes`, and run its `just setup` first: `ts/` compiles aga
 TypeScript build that setup makes, which is not committed.
 
 Then `just setup` here links `nodes` into .siblings/nodes via `tools/tt` link-siblings,
-installs both packages and copies `registry/` into them. `just check-hygiene` runs
+installs both packages, builds ts/dist/, and copies `registry/` into both packages. `just check-hygiene` runs
 `tasks check` with the maintainers' `tasks` CLI, and skips it with a notice where neither the
 CLI nor a configuration for it exists. A fresh clone also runs
 `git config core.hooksPath .githooks`. Checkout-local `.tt.toml` disables automatic

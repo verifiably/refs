@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import canonicalize from "canonicalize";
 import { describe, expect, test } from "vitest";
-import { Grammar, LocalScheme, RefsError, Registry } from "../src/index.js";
+import { Grammar, LocalScheme, RefsError, Registry, parseCurie } from "../src/index.js";
 import {
   amendmentsFromTable,
   grammarsFromTable,
@@ -488,5 +488,95 @@ describe("amendments", () => {
     expect(() => readData("amendments.toml", pathToFileURL(`${mkdtempSync(join(tmpdir(), "refs-"))}/`))).toThrow(
       /just registry-sync/,
     );
+  });
+});
+
+describe("fromDirectory", () => {
+  const SOURCE_DATA = new URL("../data/", import.meta.url);
+
+  function copyDataDir(subpath = "refs-data"): { root: string; dir: string } {
+    const root = mkdtempSync(join(tmpdir(), "refs-dir-"));
+    const dir = join(root, subpath);
+    cpSync(SOURCE_DATA, dir, { recursive: true });
+    return { root, dir };
+  }
+
+  test("loads the full default registry from a path string with spaces and #", () => {
+    const { root, dir } = copyDataDir("bundle #1/refs data");
+    try {
+      const reg = Registry.fromDirectory(dir);
+      expect(reg.fingerprint).toBe(ORACLE.fingerprint);
+      expect(String(parseCurie("hgnc:6390", reg))).toBe("hgnc:6390");
+      expect(reg.isLocal("figshare")).toBe(true);
+      expect(reg.scheme("doi").matches("10.1000.10/test")).toBe(true);
+      expect(reg.scheme("ucum").matches("km/s")).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("accepts a file URL with or without a trailing slash", () => {
+    const { root, dir } = copyDataDir("refs-data");
+    try {
+      const withoutSlash = pathToFileURL(dir);
+      const withSlash = pathToFileURL(`${dir}/`);
+      expect(Registry.fromDirectory(withoutSlash).fingerprint).toBe(ORACLE.fingerprint);
+      expect(Registry.fromDirectory(withSlash).fingerprint).toBe(ORACLE.fingerprint);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("returns a fresh instance independent of Registry.default()", () => {
+    const { root, dir } = copyDataDir("refs-data");
+    try {
+      const custom = `${readFileSync(join(dir, "local-schemes.toml"), "utf-8")}
+[schemes."custom.example"]
+name = "Custom"
+pattern = "^[0-9]+$"
+uri_format = "https://example.invalid/$1"
+why = "test"
+`;
+      writeFileSync(join(dir, "local-schemes.toml"), custom, "utf-8");
+      const reg = Registry.fromDirectory(dir);
+      expect(reg.isLocal("custom.example")).toBe(true);
+      expect(reg.fingerprint).not.toBe(DEFAULT.fingerprint);
+      expect(Registry.default().isLocal("custom.example")).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test.each(["bioregistry.json", "local-schemes.toml", "amendments.toml", "grammars.toml"])(
+    "refuses when %s is missing and names the resolved path",
+    (file) => {
+      const { root, dir } = copyDataDir("refs-data");
+      try {
+        rmSync(join(dir, file));
+        expect(() => Registry.fromDirectory(dir)).toThrow(
+          new RegExp(`${file.replace(".", "\\.")}.*${dir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*just registry-sync`),
+        );
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  test.each([
+    ["extra top-level key", "[schemes]\n[other]\n", /exactly one top-level key/],
+    ["missing schemes key", "[other]\n", /exactly one top-level key/],
+  ])("refuses malformed local-schemes.toml: %s", (_name, raw, pattern) => {
+    const { root, dir } = copyDataDir("refs-data");
+    try {
+      writeFileSync(join(dir, "local-schemes.toml"), raw, "utf-8");
+      expect(() => Registry.fromDirectory(dir)).toThrow(pattern);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses an empty path string and a non-file URL", () => {
+    expect(() => Registry.fromDirectory("")).toThrow(/empty/i);
+    expect(() => Registry.fromDirectory(new URL("https://example.invalid/data/"))).toThrow(TypeError);
   });
 });

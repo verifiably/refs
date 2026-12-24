@@ -18,8 +18,8 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
 ## Setup
 
 `just setup` links `nodes` into .siblings/nodes via `tools/tt` link-siblings, checks that
-.siblings/nodes/python/pyproject.toml exists, installs both packages, and copies
-`registry/` into them (`just registry-sync`). Run it right after `git worktree add`.
+.siblings/nodes/python/pyproject.toml exists, installs both packages, builds ts/dist/,
+and copies `registry/` into them (`just registry-sync`). Run it right after `git worktree add`.
 
 ## Gates
 
@@ -59,8 +59,10 @@ Member of the verifiably family (https://github.com/verifiably/docs/blob/main/ov
   and `registry-check` compares the copies with it.
 - `.githooks/`: git hooks; a fresh clone runs `git config core.hooksPath .githooks`. Beside
   the pre-commit and pre-push gates, `post-merge` and `post-checkout` run `just registry-sync`
-  (post-checkout only on a branch checkout), so a merge or checkout that changes `registry/`
-  does not leave the gitignored data copies stale for editable consumers.
+  and, when `ts/` dependencies are installed, rebuild ts/dist/ (post-checkout only on a
+  branch checkout), so a merge or checkout that changes `registry/` or `ts/src/` does not
+  leave the gitignored data copies or compiled TypeScript build stale for editable and
+  path-dependency consumers.
 
 ## Rules
 

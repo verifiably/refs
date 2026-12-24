@@ -25,7 +25,7 @@ py_setup_cmd := "(cd python && uv sync --frozen --reinstall-package verifiably-n
 ts_fast_cmd := "(cd ts && npm test -- --changed --passWithNoTests)"
 ts_test_cmd := "(cd ts && npm test -- --reporter=default --reporter=junit --outputFile.junit=\"${TT_JUNIT_DIR:?run through tt}/vitest.xml\")"
 ts_check_cmd := "(cd ts && npm run typecheck && npm run check)"
-ts_setup_cmd := "(cd ts && npm ci)"
+ts_setup_cmd := "(cd ts && npm ci && npm run build)"
 
 # `one_cmd` takes its runner arguments as "$@": a first argument of `ts` runs vitest in ts/
 # on the rest (paths relative to ts/); anything else goes to pytest in python/ (paths
