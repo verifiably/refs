@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tomllib
 from decimal import Decimal
 from pathlib import Path
 
@@ -138,6 +139,16 @@ def test_canonical_prefix_wins_over_a_synonym():
     reg = Registry.from_document(doc)
     assert reg.canonical("second") == "second" and reg.canonical("SECOND") == "second"
     assert reg.canonical("first") == "first"
+
+
+def test_every_shared_local_scheme_is_in_the_default_registry():
+    shared = tomllib.loads((FIXTURES.parent / "registry" / "local-schemes.toml").read_text(encoding="utf-8"))["schemes"]
+    assert shared
+    for prefix, body in shared.items():
+        scheme = DEFAULT.scheme(prefix)
+        assert (scheme.name, scheme.pattern, scheme.uri_format) == (body["name"], body["pattern"], body["uri_format"])
+        assert scheme.issued_by is None and scheme.synonyms == () and scheme.refused is None
+        assert DEFAULT.is_local(prefix) and not DEFAULT.is_upstream(prefix)
 
 
 GOOD_TABLE = {"name": "N", "pattern": "^[0-9]+$", "uri_format": "https://x/$1", "why": "w"}
