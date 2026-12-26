@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { RefsError, checkPattern, compilePattern } from "../src/index.js";
-import { label, loadFixture } from "./fixtures.js";
+import { label, loadFixture, refusal } from "./fixtures.js";
 
 interface SyntaxCase {
   pattern: string;
@@ -23,14 +23,7 @@ describe("dialect syntax oracle", () => {
       expect(compilePattern(c.pattern)).toBeInstanceOf(RegExp);
       return;
     }
-    let error: unknown;
-    try {
-      checkPattern(c.pattern);
-    } catch (e) {
-      error = e;
-    }
-    expect(error).toBeInstanceOf(RefsError);
-    const refs = error as RefsError;
+    const refs = refusal(() => checkPattern(c.pattern));
     expect([refs.kind, refs.position]).toEqual(["unsupported_pattern", c.position]);
     expect(() => compilePattern(c.pattern)).toThrow(RefsError);
   });
@@ -44,13 +37,7 @@ describe("dialect match oracle", () => {
 
 describe("dialect errors", () => {
   test("shape of an unsupported_pattern error", () => {
-    let error: unknown;
-    try {
-      checkPattern("a{");
-    } catch (e) {
-      error = e;
-    }
-    const refs = error as RefsError;
+    const refs = refusal(() => checkPattern("a{"));
     expect(refs).toBeInstanceOf(Error);
     expect(refs.kind).toBe("unsupported_pattern");
     expect(refs.position).toBe(1);
@@ -60,13 +47,7 @@ describe("dialect errors", () => {
 
   test("positions are code-point indices, not UTF-16 units", () => {
     // U+1D7D9 is two UTF-16 units and one code point: the bad "{" sits at code point 2.
-    let error: unknown;
-    try {
-      checkPattern("\u{1d7d9}a{");
-    } catch (e) {
-      error = e;
-    }
-    expect((error as RefsError).position).toBe(2);
+    expect(refusal(() => checkPattern("\u{1d7d9}a{")).position).toBe(2);
   });
 
   test("a reversed range compares by code point, not UTF-16 unit", () => {

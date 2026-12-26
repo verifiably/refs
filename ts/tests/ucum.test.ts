@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import * as root from "../src/index.js";
-import { RefsError, type UcumTable, UcumTables, checkUcum, parseUcumTable } from "../src/index.js";
+import { type UcumTable, UcumTables, checkUcum, parseUcumTable } from "../src/index.js";
 import * as ucum from "../src/ucum.js";
-import { label, loadFixture } from "./fixtures.js";
+import { label, loadFixture, refusal } from "./fixtures.js";
 
 interface SyntaxCase {
   code: string;
@@ -25,16 +25,6 @@ const DOC = loadFixture<{
   tables_refused: TableCase[];
   collections_refused: { tables: (string | unknown)[]; note: string }[];
 }>("ucum.json");
-
-function refusal(run: () => unknown): RefsError {
-  try {
-    run();
-  } catch (e) {
-    expect(e).toBeInstanceOf(RefsError);
-    return e as RefsError;
-  }
-  throw new Error("expected a RefsError");
-}
 
 describe("ucum syntax oracle", () => {
   test.each(DOC.syntax.map((c) => [label(c.code), c] as const))("%s", (_name, c) => {
