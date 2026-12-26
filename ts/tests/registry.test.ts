@@ -13,7 +13,7 @@ import {
   parseGrammarsToml,
   readData,
 } from "../src/registry.js";
-import { loadFixture } from "./fixtures.js";
+import { loadFixture, refusal } from "./fixtures.js";
 
 interface Oracle {
   version: string;
@@ -69,13 +69,7 @@ describe("registry oracle", () => {
       expect(found.map((x) => [x.prefix, x.kind])).toEqual(c.expected);
       for (const x of found) expect(x.detail).not.toBe("");
       if (found.length > 0) {
-        try {
-          DEFAULT.withLocal(schemes);
-          throw new Error("expected local_collision");
-        } catch (e) {
-          expect(e).toBeInstanceOf(RefsError);
-          expect((e as RefsError).kind).toBe("local_collision");
-        }
+        expect(refusal(() => DEFAULT.withLocal(schemes)).kind).toBe("local_collision");
       } else {
         DEFAULT.withLocal(schemes);
       }
@@ -124,23 +118,12 @@ describe("withLocal", () => {
   test("issuedBy requires its prefix and a dot", () => {
     // compared case-sensitively, before lower-casing: LIT.x is not issued by lit
     for (const prefix of ["topics.x", "lit", "litter.x", "LIT.x"]) {
-      try {
-        local(prefix, "lit");
-        throw new Error("expected local_collision");
-      } catch (e) {
-        expect(e).toBeInstanceOf(RefsError);
-        expect((e as RefsError).kind).toBe("local_collision");
-      }
+      expect(refusal(() => local(prefix, "lit")).kind).toBe("local_collision");
     }
   });
 
   test("a local pattern outside the dialect is refused", () => {
-    try {
-      DEFAULT.withLocal([local("lit.x", "lit", "^\\d+$")]);
-      throw new Error("expected unsupported_pattern");
-    } catch (e) {
-      expect((e as RefsError).kind).toBe("unsupported_pattern");
-    }
+    expect(refusal(() => DEFAULT.withLocal([local("lit.x", "lit", "^\\d+$")])).kind).toBe("unsupported_pattern");
   });
 
   test("a local prefix is lower-cased without replacing an alias", () => {
@@ -165,12 +148,7 @@ describe("membership and lookup", () => {
   });
 
   test("the scheme of an unknown prefix is refused", () => {
-    try {
-      DEFAULT.scheme("nope");
-      throw new Error("expected unknown_prefix");
-    } catch (e) {
-      expect((e as RefsError).kind).toBe("unknown_prefix");
-    }
+    expect(refusal(() => DEFAULT.scheme("nope")).kind).toBe("unknown_prefix");
   });
 
   test("a canonical prefix wins over a synonym", () => {

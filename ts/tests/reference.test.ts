@@ -1,16 +1,8 @@
 import { describe, expect, test } from "vitest";
 import * as root from "../src/index.js";
-import {
-  Grammar,
-  RefsError,
-  Registry,
-  UcumTables,
-  parseCurie,
-  parseUcumTable,
-  parseVocabularies,
-} from "../src/index.js";
+import { Grammar, Registry, UcumTables, parseCurie, parseUcumTable, parseVocabularies } from "../src/index.js";
 import { checkReference, checkRelease } from "../src/reference.js";
-import { loadFixture } from "./fixtures.js";
+import { loadFixture, refusal } from "./fixtures.js";
 
 interface Case {
   text: string;
@@ -44,16 +36,6 @@ const POSITIONLESS = new Set(["release_forbidden", "release_required", "unknown_
 
 function collection(names: string[] | null): UcumTables | null {
   return names === null ? null : new UcumTables(names.map((name) => TABLES[name]));
-}
-
-function refusal(run: () => unknown): RefsError {
-  try {
-    run();
-  } catch (e) {
-    expect(e).toBeInstanceOf(RefsError);
-    return e as RefsError;
-  }
-  throw new Error("expected a RefsError");
 }
 
 describe("the reference oracle", () => {

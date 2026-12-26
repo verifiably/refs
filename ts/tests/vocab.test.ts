@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { LocalScheme, RefsError, Registry, type Vocabulary, parseVocabularies, releases } from "../src/index.js";
-import { loadFixture } from "./fixtures.js";
+import { LocalScheme, Registry, type Vocabulary, parseVocabularies, releases } from "../src/index.js";
+import { loadFixture, refusal } from "./fixtures.js";
 
 interface LocalSpec {
   prefix: string;
@@ -46,14 +46,7 @@ describe("vocabularies oracle", () => {
   });
 
   test.each(DOC.refused.map((c) => [c.name, c] as const))("refused: %s", (_name, c) => {
-    try {
-      parseVocabularies(c.table, REG);
-    } catch (e) {
-      expect(e).toBeInstanceOf(RefsError);
-      expect((e as RefsError).kind).toBe("invalid_vocabulary");
-      return;
-    }
-    throw new Error("expected invalid_vocabulary");
+    expect(refusal(() => parseVocabularies(c.table, REG)).kind).toBe("invalid_vocabulary");
   });
 });
 

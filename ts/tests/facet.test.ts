@@ -1,16 +1,8 @@
 import { FacetError, type Node, makeNode } from "@verifiably/nodes";
 import { describe, expect, test } from "vitest";
 import { ZodError } from "zod";
-import {
-  FACET,
-  LocalScheme,
-  type RefsError,
-  Registry,
-  aboutFacet,
-  buildAbout,
-  parseVocabularies,
-} from "../src/index.js";
-import { loadFixture } from "./fixtures.js";
+import { FACET, LocalScheme, Registry, aboutFacet, buildAbout, parseVocabularies } from "../src/index.js";
+import { loadFixture, refusal } from "./fixtures.js";
 
 interface Doc {
   local_schemes: {
@@ -178,13 +170,7 @@ describe("buildAbout", () => {
   });
 
   test("refuses an unparseable id", () => {
-    try {
-      buildAbout([["KIF14", null]], REG);
-    } catch (e) {
-      expect((e as RefsError).kind).toBe("ambiguous_id");
-      return;
-    }
-    throw new Error("expected ambiguous_id");
+    expect(refusal(() => buildAbout([["KIF14", null]], REG)).kind).toBe("ambiguous_id");
   });
 
   test("does not check releases", () => {

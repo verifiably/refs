@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { Curie, GRAMMARS, Grammar, LocalScheme, RefsError, Registry, Scheme, parseCurie } from "../src/index.js";
-import { loadFixture } from "./fixtures.js";
+import { Curie, GRAMMARS, Grammar, LocalScheme, Registry, Scheme, parseCurie } from "../src/index.js";
+import { loadFixture, refusal } from "./fixtures.js";
 
 interface ParseCase {
   text: string;
@@ -10,16 +10,6 @@ interface ParseCase {
 }
 
 const registry = Registry.default();
-
-function refusal(run: () => unknown): RefsError {
-  try {
-    run();
-  } catch (e) {
-    expect(e).toBeInstanceOf(RefsError);
-    return e as RefsError;
-  }
-  throw new Error("expected a RefsError");
-}
 
 describe("parse oracle", () => {
   test.each(loadFixture<ParseCase[]>("parse.json").map((c) => [JSON.stringify(c.text), c] as const))(
