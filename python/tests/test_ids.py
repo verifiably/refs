@@ -134,8 +134,19 @@ def test_scheme_refuses_unimplemented_grammar_or_revision():
         Scheme("ucum", "U", None, None, (), None, None, Grammar("nope", 1))
 
 
-def test_scheme_check_raises_value_error_for_unimplemented_grammar():
-    for bad in (Grammar("nope", 1), Grammar("ucum", 99), Grammar("ucum", 1.0), Grammar("ucum", Decimal(1))):  # type: ignore[arg-type]
+def test_scheme_does_not_expose_public_check():
+    assert not hasattr(Scheme, "check")
+    assert not hasattr(Registry.default().scheme("ucum"), "check")
+
+
+def test_scheme_matches_raises_value_error_for_unimplemented_grammar():
+    for bad in (
+        Grammar("nope", 1),
+        Grammar("ucum", 99),
+        Grammar("ucum", True),  # type: ignore[arg-type]
+        Grammar("ucum", 1.0),  # type: ignore[arg-type]
+        Grammar("ucum", Decimal(1)),  # type: ignore[arg-type]
+    ):
         scheme = object.__new__(Scheme)
         for name, value in (
             ("prefix", "u"),
@@ -149,7 +160,7 @@ def test_scheme_check_raises_value_error_for_unimplemented_grammar():
         ):
             object.__setattr__(scheme, name, value)
         with pytest.raises(ValueError):
-            scheme.check("m")
+            scheme.matches("m")
 
 
 def test_parse_counts_code_points_before_local_id():
