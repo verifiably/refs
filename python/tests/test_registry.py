@@ -291,6 +291,49 @@ def test_with_grammars_refuses_non_int_revision_equal_to_one(bad_revision):
         plain.with_grammars({"ucum": Grammar("ucum", bad_revision)})
 
 
+@pytest.mark.parametrize("bad_grammar", [None, "ucum", {"name": "ucum", "revision": 1}, 1])
+def test_with_grammars_refuses_non_grammar_values(bad_grammar):
+    with pytest.raises(ValueError, match="expected a Grammar"):
+        DEFAULT.with_grammars({"ucum": bad_grammar})  # type: ignore[dict-item]
+    assert DEFAULT.scheme("ucum").grammar == Grammar("ucum", 1)
+
+
+@pytest.mark.parametrize(
+    ("raw", "match"),
+    [
+        (b"[schemes]\n[other]\n", "exactly one top-level key"),
+        (b"[other]\n", "exactly one top-level key"),
+        (b"schemes = 3\n", "must be a table"),
+    ],
+    ids=["extra-top-level-key", "missing-schemes-key", "non-table-schemes"],
+)
+def test_default_loading_refuses_malformed_local_schemes_file(monkeypatch, raw, match):
+    import refs.registry
+
+    real = refs.registry._data
+    monkeypatch.setattr(refs.registry, "_data", lambda name: raw if name == "local-schemes.toml" else real(name))
+    with pytest.raises(ValueError, match=match):
+        refs.registry._default.__wrapped__()
+
+
+@pytest.mark.parametrize(
+    ("raw", "match"),
+    [
+        (b"[amendments]\n[other]\n", "exactly one top-level key"),
+        (b"[other]\n", "exactly one top-level key"),
+        (b"amendments = 3\n", "must be a table"),
+    ],
+    ids=["extra-top-level-key", "missing-amendments-key", "non-table-amendments"],
+)
+def test_default_loading_refuses_malformed_amendments_file(monkeypatch, raw, match):
+    import refs.registry
+
+    real = refs.registry._data
+    monkeypatch.setattr(refs.registry, "_data", lambda name: raw if name == "amendments.toml" else real(name))
+    with pytest.raises(ValueError, match=match):
+        refs.registry._default.__wrapped__()
+
+
 def test_missing_grammars_data_names_the_sync_recipe(monkeypatch, tmp_path):
     import refs.registry
 

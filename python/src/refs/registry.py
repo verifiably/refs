@@ -16,7 +16,7 @@ import rfc8785
 
 from refs.dialect import check_pattern
 from refs.errors import RefsError
-from refs.ids import GRAMMARS, Grammar, Scheme
+from refs.ids import Grammar, Scheme
 
 
 @dataclass(frozen=True)
@@ -169,22 +169,8 @@ class Registry:
             scheme = schemes.get(prefix)
             if scheme is None:
                 raise ValueError(f"grammar for {prefix!r}: not a canonical prefix of the registry")
-            if scheme.pattern is not None:
-                raise ValueError(f"grammar for {prefix!r}: the scheme has a pattern")
-            if scheme.refused is not None:
-                raise ValueError(f"grammar for {prefix!r}: the scheme is refused")
-            implemented = GRAMMARS.get(grammar.name)
-            if implemented is None:
-                raise ValueError(f"grammar for {prefix!r}: refs implements no grammar {grammar.name!r}")
-            if (
-                isinstance(grammar.revision, bool)
-                or not isinstance(grammar.revision, int)
-                or implemented[0] != grammar.revision
-            ):
-                raise ValueError(
-                    f"grammar for {prefix!r}: {grammar.name!r} revision {grammar.revision}, "
-                    f"but this refs implements revision {implemented[0]}"
-                )
+            if not isinstance(grammar, Grammar):
+                raise ValueError(f"grammar for {prefix!r}: expected a Grammar")  # noqa: TRY004
             schemes[prefix] = replace(scheme, grammar=grammar)
         return Registry(self.version, schemes, self._lookup, self._local)
 
@@ -223,6 +209,34 @@ class Registry:
         return Registry(self.version, {**self._schemes, **added}, self._lookup, self._local | added.keys())
 
 
+def _validate_entries(
+    table: Mapping[str, Any],
+    *,
+    filename: str,
+    top_key: str,
+    entry_kind: str,
+    keys: tuple[str, ...],
+    string_keys: tuple[str, ...],
+) -> list[tuple[str, Mapping[str, Any]]]:
+    if not isinstance(table, Mapping):
+        raise ValueError(f"{filename}: {top_key!r} must be a table")  # noqa: TRY004
+    entries: list[tuple[str, Mapping[str, Any]]] = []
+    for prefix, body in table.items():
+        if not isinstance(body, Mapping):
+            raise ValueError(f"{entry_kind} {prefix!r} must be a table")  # noqa: TRY004 - one error type for a bad data file
+        for key in body:
+            if key not in keys:
+                raise ValueError(f"{entry_kind} {prefix!r} has an unknown key {key!r}")
+        for key in keys:
+            if key not in body:
+                raise ValueError(f"{entry_kind} {prefix!r} is missing {key!r}")
+        for key in string_keys:
+            if not isinstance(body[key], str):
+                raise ValueError(f"{entry_kind} {prefix!r}: {key!r} must be a string")  # noqa: TRY004
+        entries.append((prefix, body))
+    return entries
+
+
 _SHARED_KEYS = ("name", "pattern", "uri_format", "why")
 
 
@@ -230,22 +244,15 @@ def local_schemes_from_table(table: Mapping[str, Any]) -> list[LocalScheme]:
     """The schemes of `local-schemes.toml`'s `schemes` table. Each entry holds exactly the four
     string keys `name`, `pattern`, `uri_format` and `why`; anything else is a data bug, refused
     here rather than left to change the fingerprint."""
-    if not isinstance(table, Mapping):
-        raise ValueError("local-schemes.toml: 'schemes' must be a table")  # noqa: TRY004
-    schemes: list[LocalScheme] = []
-    for prefix, body in table.items():
-        if not isinstance(body, Mapping):
-            raise ValueError(f"local scheme {prefix!r} must be a table")  # noqa: TRY004 - one error type for a bad data file
-        for key in body:
-            if key not in _SHARED_KEYS:
-                raise ValueError(f"local scheme {prefix!r} has an unknown key {key!r}")
-        for key in _SHARED_KEYS:
-            if key not in body:
-                raise ValueError(f"local scheme {prefix!r} is missing {key!r}")
-            if not isinstance(body[key], str):
-                raise ValueError(f"local scheme {prefix!r}: {key!r} must be a string")  # noqa: TRY004
-        schemes.append(LocalScheme(prefix, body["name"], body["pattern"], body["uri_format"], body["why"]))
-    return schemes
+    entries = _validate_entries(
+        table,
+        filename="local-schemes.toml",
+        top_key="schemes",
+        entry_kind="local scheme",
+        keys=_SHARED_KEYS,
+        string_keys=_SHARED_KEYS,
+    )
+    return [LocalScheme(prefix, body["name"], body["pattern"], body["uri_format"], body["why"]) for prefix, body in entries]
 
 
 _AMENDMENT_KEYS = ("pattern", "amends", "why")
@@ -254,22 +261,15 @@ _AMENDMENT_KEYS = ("pattern", "amends", "why")
 def amendments_from_table(table: Mapping[str, Any]) -> dict[str, Amendment]:
     """The amendments of `amendments.toml`'s `amendments` table. Each entry holds exactly the string keys
     `pattern`, `amends` and `why`; anything else is a data bug."""
-    if not isinstance(table, Mapping):
-        raise ValueError("amendments.toml: 'amendments' must be a table")  # noqa: TRY004
-    amendments: dict[str, Amendment] = {}
-    for prefix, body in table.items():
-        if not isinstance(body, Mapping):
-            raise ValueError(f"amendment {prefix!r} must be a table")  # noqa: TRY004 - one error type for a bad data file
-        for key in body:
-            if key not in _AMENDMENT_KEYS:
-                raise ValueError(f"amendment {prefix!r} has an unknown key {key!r}")
-        for key in _AMENDMENT_KEYS:
-            if key not in body:
-                raise ValueError(f"amendment {prefix!r} is missing {key!r}")
-            if not isinstance(body[key], str):
-                raise ValueError(f"amendment {prefix!r}: {key!r} must be a string")  # noqa: TRY004
-        amendments[prefix] = Amendment(body["pattern"], body["amends"], body["why"])
-    return amendments
+    entries = _validate_entries(
+        table,
+        filename="amendments.toml",
+        top_key="amendments",
+        entry_kind="amendment",
+        keys=_AMENDMENT_KEYS,
+        string_keys=_AMENDMENT_KEYS,
+    )
+    return {prefix: Amendment(body["pattern"], body["amends"], body["why"]) for prefix, body in entries}
 
 
 _GRAMMAR_KEYS = ("grammar", "revision", "why")
@@ -278,21 +278,16 @@ _GRAMMAR_KEYS = ("grammar", "revision", "why")
 def grammars_from_table(table: Mapping[str, Any]) -> dict[str, Grammar]:
     """The grammars of `grammars.toml`'s `grammars` table. Each entry holds exactly the keys `grammar` (a string),
     `revision` (a positive integer, not a boolean) and `why` (a string); anything else is a data bug."""
-    if not isinstance(table, Mapping):
-        raise ValueError("grammars.toml: 'grammars' must be a table")  # noqa: TRY004
+    entries = _validate_entries(
+        table,
+        filename="grammars.toml",
+        top_key="grammars",
+        entry_kind="grammar",
+        keys=_GRAMMAR_KEYS,
+        string_keys=("grammar", "why"),
+    )
     grammars: dict[str, Grammar] = {}
-    for prefix, body in table.items():
-        if not isinstance(body, Mapping):
-            raise ValueError(f"grammar {prefix!r} must be a table")  # noqa: TRY004 - one error type for a bad data file
-        for key in body:
-            if key not in _GRAMMAR_KEYS:
-                raise ValueError(f"grammar {prefix!r} has an unknown key {key!r}")
-        for key in _GRAMMAR_KEYS:
-            if key not in body:
-                raise ValueError(f"grammar {prefix!r} is missing {key!r}")
-        for key in ("grammar", "why"):
-            if not isinstance(body[key], str):
-                raise ValueError(f"grammar {prefix!r}: {key!r} must be a string")  # noqa: TRY004
+    for prefix, body in entries:
         revision = body["revision"]
         if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
             raise ValueError(f"grammar {prefix!r}: 'revision' must be a positive integer")
@@ -300,16 +295,17 @@ def grammars_from_table(table: Mapping[str, Any]) -> dict[str, Grammar]:
     return grammars
 
 
+def _load_toml_table(name: str, top_key: str) -> Any:
+    doc = tomllib.loads(_data(name).decode("utf-8"))
+    if set(doc) != {top_key}:
+        raise ValueError(f"{name} must have exactly one top-level key, {top_key!r}; found {sorted(doc)}")
+    return doc[top_key]
+
+
 @cache
 def _default() -> Registry:
     upstream = Registry.from_document(json.loads(_data("bioregistry.json")))
-    shared = tomllib.loads(_data("local-schemes.toml").decode("utf-8"))["schemes"]
-    with_shared = upstream.with_local(local_schemes_from_table(shared))
-    amended = tomllib.loads(_data("amendments.toml").decode("utf-8"))
-    if set(amended) != {"amendments"}:
-        raise ValueError(f"amendments.toml must have exactly one top-level key, 'amendments'; found {sorted(amended)}")
-    with_shared = with_shared.with_amendments(amendments_from_table(amended["amendments"]))
-    declared = tomllib.loads(_data("grammars.toml").decode("utf-8"))
-    if set(declared) != {"grammars"}:
-        raise ValueError(f"grammars.toml must have exactly one top-level key, 'grammars'; found {sorted(declared)}")
-    return with_shared.with_grammars(grammars_from_table(declared["grammars"]))
+    shared = local_schemes_from_table(_load_toml_table("local-schemes.toml", "schemes"))
+    amendments = amendments_from_table(_load_toml_table("amendments.toml", "amendments"))
+    grammars = grammars_from_table(_load_toml_table("grammars.toml", "grammars"))
+    return upstream.with_local(shared).with_amendments(amendments).with_grammars(grammars)
