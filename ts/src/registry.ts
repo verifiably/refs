@@ -9,7 +9,7 @@ import canonicalize from "canonicalize";
 import { parse as parseToml } from "smol-toml";
 import { checkPattern } from "./dialect.js";
 import { RefsError } from "./errors.js";
-import { GRAMMARS, Grammar, Scheme } from "./ids.js";
+import { Grammar, Scheme } from "./ids.js";
 
 export interface LocalSchemeFields {
   prefix: string;
@@ -100,38 +100,77 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
+function validateTableEntries(
+  table: Record<string, unknown>,
+  filename: string,
+  topKey: string,
+  entryKind: string,
+  keys: readonly string[],
+  stringKeys: readonly string[],
+): [string, Record<string, unknown>][] {
+  if (!isPlainObject(table)) throw new Error(`${filename}: ${JSON.stringify(topKey)} must be a table`);
+  const entries: [string, Record<string, unknown>][] = [];
+  for (const [prefix, body] of Object.entries(table)) {
+    const name = JSON.stringify(prefix);
+    if (!isPlainObject(body)) {
+      throw new Error(`${entryKind} ${name} must be a table`);
+    }
+    for (const key of Object.keys(body)) {
+      if (!keys.includes(key)) {
+        throw new Error(`${entryKind} ${name} has an unknown key ${JSON.stringify(key)}`);
+      }
+    }
+    for (const key of keys) {
+      if (!Object.hasOwn(body, key)) {
+        throw new Error(`${entryKind} ${name} is missing ${JSON.stringify(key)}`);
+      }
+    }
+    for (const key of stringKeys) {
+      if (typeof body[key] !== "string") {
+        throw new Error(`${entryKind} ${name}: ${JSON.stringify(key)} must be a string`);
+      }
+    }
+    entries.push([prefix, body]);
+  }
+  return entries;
+}
+
+function parseSingleTableToml(
+  text: string,
+  filename: string,
+  topKey: string,
+  options?: Parameters<typeof parseToml>[1],
+): Record<string, unknown> {
+  const doc = parseToml(text, options) as Record<string, unknown>;
+  const keys = Object.keys(doc);
+  if (keys.length !== 1 || keys[0] !== topKey) {
+    throw new Error(
+      `${filename} must have exactly one top-level key, ${JSON.stringify(topKey)}; found ${JSON.stringify(keys.sort())}`,
+    );
+  }
+  const table = doc[topKey];
+  if (!isPlainObject(table)) {
+    throw new Error(`${filename}: ${JSON.stringify(topKey)} must be a table`);
+  }
+  return table;
+}
+
 const SHARED_KEYS = ["name", "pattern", "uri_format", "why"] as const;
 
 /** The schemes of `local-schemes.toml`'s `schemes` table. Each entry holds exactly the four
  * string keys `name`, `pattern`, `uri_format` and `why`; anything else is a data bug, refused
  * here rather than left to change the fingerprint. */
 export function localSchemesFromTable(table: Record<string, unknown>): LocalScheme[] {
-  if (!isPlainObject(table)) throw new Error('local-schemes.toml: "schemes" must be a table');
-  return Object.entries(table).map(([prefix, body]) => {
-    const name = JSON.stringify(prefix);
-    if (!isPlainObject(body)) {
-      throw new Error(`local scheme ${name} must be a table`);
-    }
-    const fields = body;
-    for (const key of Object.keys(fields)) {
-      if (!(SHARED_KEYS as readonly string[]).includes(key)) {
-        throw new Error(`local scheme ${name} has an unknown key ${JSON.stringify(key)}`);
-      }
-    }
-    for (const key of SHARED_KEYS) {
-      if (!(key in fields)) throw new Error(`local scheme ${name} is missing ${JSON.stringify(key)}`);
-      if (typeof fields[key] !== "string") {
-        throw new Error(`local scheme ${name}: ${JSON.stringify(key)} must be a string`);
-      }
-    }
-    return new LocalScheme({
-      prefix,
-      name: fields.name as string,
-      pattern: fields.pattern as string,
-      uriFormat: fields.uri_format as string,
-      why: fields.why as string,
-    });
-  });
+  return validateTableEntries(table, "local-schemes.toml", "schemes", "local scheme", SHARED_KEYS, SHARED_KEYS).map(
+    ([prefix, fields]) =>
+      new LocalScheme({
+        prefix,
+        name: fields.name as string,
+        pattern: fields.pattern as string,
+        uriFormat: fields.uri_format as string,
+        why: fields.why as string,
+      }),
+  );
 }
 
 /** A replacement pattern for an upstream scheme, and the stored pattern it replaces. */
@@ -146,25 +185,15 @@ const AMENDMENT_KEYS = ["pattern", "amends", "why"] as const;
 /** The amendments of `amendments.toml`'s `amendments` table. Each entry holds exactly the string keys
  * `pattern`, `amends` and `why`; anything else is a data bug. */
 export function amendmentsFromTable(table: Record<string, unknown>): Map<string, Amendment> {
-  if (!isPlainObject(table)) throw new Error('amendments.toml: "amendments" must be a table');
   const amendments = new Map<string, Amendment>();
-  for (const [prefix, body] of Object.entries(table)) {
-    const name = JSON.stringify(prefix);
-    if (!isPlainObject(body)) {
-      throw new Error(`amendment ${name} must be a table`);
-    }
-    const fields = body;
-    for (const key of Object.keys(fields)) {
-      if (!(AMENDMENT_KEYS as readonly string[]).includes(key)) {
-        throw new Error(`amendment ${name} has an unknown key ${JSON.stringify(key)}`);
-      }
-    }
-    for (const key of AMENDMENT_KEYS) {
-      if (!(key in fields)) throw new Error(`amendment ${name} is missing ${JSON.stringify(key)}`);
-      if (typeof fields[key] !== "string") {
-        throw new Error(`amendment ${name}: ${JSON.stringify(key)} must be a string`);
-      }
-    }
+  for (const [prefix, fields] of validateTableEntries(
+    table,
+    "amendments.toml",
+    "amendments",
+    "amendment",
+    AMENDMENT_KEYS,
+    AMENDMENT_KEYS,
+  )) {
     amendments.set(prefix, {
       pattern: fields.pattern as string,
       amends: fields.amends as string,
@@ -180,28 +209,14 @@ const GRAMMAR_KEYS = ["grammar", "revision", "why"] as const;
  * (a string), `revision` (a positive integer, not a boolean) and `why` (a string); anything else is
  * a data bug. */
 export function grammarsFromTable(table: Record<string, unknown>): Map<string, Grammar> {
-  if (!isPlainObject(table)) throw new Error('grammars.toml: "grammars" must be a table');
   const grammars = new Map<string, Grammar>();
-  for (const [prefix, body] of Object.entries(table)) {
-    const name = JSON.stringify(prefix);
-    if (!isPlainObject(body)) {
-      throw new Error(`grammar ${name} must be a table`);
-    }
-    const fields = body;
-    for (const key of Object.keys(fields)) {
-      if (!(GRAMMAR_KEYS as readonly string[]).includes(key)) {
-        throw new Error(`grammar ${name} has an unknown key ${JSON.stringify(key)}`);
-      }
-    }
-    for (const key of GRAMMAR_KEYS) {
-      if (!(key in fields)) throw new Error(`grammar ${name} is missing ${JSON.stringify(key)}`);
-    }
-    for (const key of ["grammar", "why"] as const) {
-      if (typeof fields[key] !== "string") throw new Error(`grammar ${name}: ${JSON.stringify(key)} must be a string`);
-    }
+  for (const [prefix, fields] of validateTableEntries(table, "grammars.toml", "grammars", "grammar", GRAMMAR_KEYS, [
+    "grammar",
+    "why",
+  ])) {
     const revision = fields.revision;
     if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) {
-      throw new Error(`grammar ${name}: "revision" must be a positive integer`);
+      throw new Error(`grammar ${JSON.stringify(prefix)}: "revision" must be a positive integer`);
     }
     grammars.set(prefix, new Grammar(fields.grammar as string, revision));
   }
@@ -212,15 +227,7 @@ const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 
 /** Parse `grammars.toml` text with strict TOML integer checking (refusing floats such as `1.0`). */
 export function parseGrammarsToml(text: string): Map<string, Grammar> {
-  const declared = parseToml(text, { integersAsBigInt: true }) as Record<string, unknown>;
-  const keys = Object.keys(declared);
-  if (keys.length !== 1 || keys[0] !== "grammars") {
-    throw new Error(
-      `grammars.toml must have exactly one top-level key, "grammars"; found ${JSON.stringify(keys.sort())}`,
-    );
-  }
-  const table = declared.grammars;
-  if (!isPlainObject(table)) throw new Error('grammars.toml: "grammars" must be a table');
+  const table = parseSingleTableToml(text, "grammars.toml", "grammars", { integersAsBigInt: true });
   const normalized: Record<string, unknown> = Object.create(null);
   for (const [prefix, body] of Object.entries(table)) {
     const name = JSON.stringify(prefix);
@@ -293,24 +300,14 @@ export class Registry {
    * TypeScript consumers that place the package's `data/` files beside their own bundle. */
   static fromDirectory(directory: string | URL): Registry {
     const upstream = Registry.fromDocument(JSON.parse(readData("bioregistry.json", directory)) as RegistryDocument);
-    const shared = parseToml(readData("local-schemes.toml", directory)) as Record<string, unknown>;
-    const sharedKeys = Object.keys(shared);
-    if (sharedKeys.length !== 1 || sharedKeys[0] !== "schemes") {
-      throw new Error(
-        `local-schemes.toml must have exactly one top-level key, "schemes"; found ${JSON.stringify(sharedKeys.sort())}`,
-      );
-    }
-    const amended = parseToml(readData("amendments.toml", directory)) as Record<string, unknown>;
-    const amendedKeys = Object.keys(amended);
-    if (amendedKeys.length !== 1 || amendedKeys[0] !== "amendments") {
-      throw new Error(
-        `amendments.toml must have exactly one top-level key, "amendments"; found ${JSON.stringify(amendedKeys.sort())}`,
-      );
-    }
-    return upstream
-      .withLocal(localSchemesFromTable(shared.schemes as Record<string, unknown>))
-      .withAmendments(amendmentsFromTable(amended.amendments as Record<string, unknown>))
-      .withGrammars(parseGrammarsToml(readData("grammars.toml", directory)));
+    const shared = localSchemesFromTable(
+      parseSingleTableToml(readData("local-schemes.toml", directory), "local-schemes.toml", "schemes"),
+    );
+    const amendments = amendmentsFromTable(
+      parseSingleTableToml(readData("amendments.toml", directory), "amendments.toml", "amendments"),
+    );
+    const grammars = parseGrammarsToml(readData("grammars.toml", directory));
+    return upstream.withLocal(shared).withAmendments(amendments).withGrammars(grammars);
   }
 
   /** The bundled snapshot, refs' shared local schemes, the amendments, then the named grammars. */
@@ -405,17 +402,7 @@ export class Registry {
       const name = JSON.stringify(prefix);
       const scheme = all.get(prefix);
       if (scheme === undefined) throw new Error(`grammar for ${name}: not a canonical prefix of the registry`);
-      if (scheme.pattern !== null) throw new Error(`grammar for ${name}: the scheme has a pattern`);
-      if (scheme.refused !== null) throw new Error(`grammar for ${name}: the scheme is refused`);
-      const implemented = GRAMMARS.get(grammar.name);
-      if (implemented === undefined) {
-        throw new Error(`grammar for ${name}: refs implements no grammar ${JSON.stringify(grammar.name)}`);
-      }
-      if (implemented.revision !== grammar.revision) {
-        throw new Error(
-          `grammar for ${name}: ${JSON.stringify(grammar.name)} revision ${grammar.revision}, but this refs implements revision ${implemented.revision}`,
-        );
-      }
+      if (!(grammar instanceof Grammar)) throw new Error(`grammar for ${name}: expected a Grammar`);
       all.set(prefix, new Scheme({ ...scheme, grammar }));
     }
     return new Registry(this.version, all, this.lookup, this.local);

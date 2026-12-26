@@ -296,9 +296,9 @@ checkout).
 `registry/local-schemes.toml` holds shared external schemes for prefixes Bioregistry
 lacks, each a table `[schemes.<prefix>]` with `name`, `pattern` (in the dialect),
 `uri_format` and `why` (why Bioregistry does not cover it). Each key is required and a
-string, and no other key is allowed; a table that breaks this is a data bug, refused when the
-default registry loads (`ValueError` / `Error`, not a `RefsError`), so it cannot quietly
-change the fingerprint. Today `openalex.topic`, `figshare`, `europepmc` and
+string, and no other key is allowed; the file has exactly one top-level key, `schemes`. A
+file or table that breaks this is a data bug, refused when the default registry loads
+(`ValueError` / `Error`, not a `RefsError`), so it cannot quietly change the fingerprint. Today `openalex.topic`, `figshare`, `europepmc` and
 the twenty heliophysics schemes (`jsoc`, `vso.file`, `cdaweb`, `soar`, `soho`,
 `stereo-ssc`, `helioviewer`, `goes`, `silso`, `omni`, `hek`, `donki`, `noaa-ar`,
 `swpc-events`, `cdaw-cme`, `spase`, `spase.measurement`, `spase.region`, `goes-class`,

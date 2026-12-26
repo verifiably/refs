@@ -379,6 +379,16 @@ describe("named grammars", () => {
     expect(same.fingerprint).toBe(DEFAULT.fingerprint);
   });
 
+  test.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["string", "ucum"],
+    ["plain object", { name: "ucum", revision: 1 }],
+  ])("withGrammars refuses non-Grammar value (%s)", (_label, bad) => {
+    expect(() => DEFAULT.withGrammars(new Map([["ucum", bad as unknown as Grammar]]))).toThrow(/expected a Grammar/);
+    expect(DEFAULT.scheme("ucum").grammar).toEqual(new Grammar("ucum", 1));
+  });
+
   test("missing grammars data names the sync recipe", () => {
     const empty = pathToFileURL(`${mkdtempSync(join(tmpdir(), "refs-data-"))}/`);
     expect(() => readData("grammars.toml", empty)).toThrow(/just registry-sync/);
@@ -565,10 +575,25 @@ why = "test"
   test.each([
     ["extra top-level key", "[schemes]\n[other]\n", /exactly one top-level key/],
     ["missing schemes key", "[other]\n", /exactly one top-level key/],
+    ["non-table schemes", "schemes = 3\n", /must be a table/],
   ])("refuses malformed local-schemes.toml: %s", (_name, raw, pattern) => {
     const { root, dir } = copyDataDir("refs-data");
     try {
       writeFileSync(join(dir, "local-schemes.toml"), raw, "utf-8");
+      expect(() => Registry.fromDirectory(dir)).toThrow(pattern);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ["extra top-level key", "[amendments]\n[other]\n", /exactly one top-level key/],
+    ["missing amendments key", "[other]\n", /exactly one top-level key/],
+    ["non-table amendments", "amendments = 3\n", /must be a table/],
+  ])("refuses malformed amendments.toml: %s", (_name, raw, pattern) => {
+    const { root, dir } = copyDataDir("refs-data");
+    try {
+      writeFileSync(join(dir, "amendments.toml"), raw, "utf-8");
       expect(() => Registry.fromDirectory(dir)).toThrow(pattern);
     } finally {
       rmSync(root, { recursive: true, force: true });
