@@ -54,6 +54,15 @@ def _lookup_grammar(grammar: Grammar) -> Callable[[str], None]:
     return implemented[1]
 
 
+def _grammar_error(grammar: Grammar, local: str) -> RefsError | None:
+    """Run `grammar` on `local`, returning its `RefsError` or None."""
+    try:
+        _lookup_grammar(grammar)(local)
+    except RefsError as e:
+        return e
+    return None
+
+
 def _local_offset(text: str) -> int:
     """Code-point index where the local id begins in `prefix:local` (the typed prefix plus its colon)."""
     return text.index(":") + 1
@@ -87,27 +96,14 @@ class Scheme:
                 raise ValueError(f"scheme {self.prefix!r} cannot be both refused and carry a grammar")
             _lookup_grammar(self.grammar)
 
-    def check(self, local: str) -> None:
-        """Raise the grammar's `RefsError` when the scheme names one and `local` breaks it; otherwise do nothing."""
-        if self.grammar is not None:
-            _lookup_grammar(self.grammar)(local)
-
-    def _grammar_error(self, local: str) -> RefsError | None:
-        """Run this scheme's named grammar on `local`, returning its `RefsError` or None."""
-        try:
-            self.check(local)
-        except RefsError as e:
-            return e
-        return None
-
     def matches(self, local: str) -> bool:
         """Boolean-only full match of the whole local id; for a scheme with a named grammar any grammar
-        `RefsError` returns False (call `check` or `parse` for kind and position); a scheme without a
-        pattern accepts any id, a refused one raises `unsupported_pattern`."""
+        `RefsError` returns False (call `parse` or `check_ucum` for kind and position); a scheme without
+        a pattern accepts any id, a refused one raises `unsupported_pattern`."""
         if self.refused is not None:
             raise RefsError("unsupported_pattern", f"{self.prefix}: {self.refused}")
         if self.grammar is not None:
-            return self._grammar_error(local) is None
+            return _grammar_error(self.grammar, local) is None
         return self.pattern is None or _compiled(self.pattern).fullmatch(local) is not None
 
 
@@ -123,7 +119,7 @@ def parse(text: str, registry: Registry) -> Curie:
         raise RefsError("unknown_prefix", f"{prefix!r} is not a known prefix")
     scheme = registry.scheme(canonical)
     if scheme.grammar is not None:  # a scheme with a grammar has no pattern and is not refused
-        error = scheme._grammar_error(local)
+        error = _grammar_error(scheme.grammar, local)
         if error is not None:
             if error.position is None:
                 raise error

@@ -102,9 +102,9 @@ export function localOffset(text: string): number {
   return [...text.slice(0, text.indexOf(":") + 1)].length;
 }
 
-function grammarError(scheme: Scheme, local: string): RefsError | null {
+function grammarError(grammar: Grammar, local: string): RefsError | null {
   try {
-    scheme.check(local);
+    lookupGrammar(grammar)(local);
   } catch (e) {
     if (e instanceof RefsError) return e;
     throw e;
@@ -158,18 +158,12 @@ export class Scheme {
     Object.freeze(this);
   }
 
-  /** Throws the grammar's `RefsError` when the scheme names one and `local` breaks it; otherwise does nothing. */
-  check(local: string): void {
-    if (this.grammar === null) return;
-    lookupGrammar(this.grammar)(local);
-  }
-
   /** Boolean-only full match of the whole local id; for a scheme with a named grammar any grammar
-   * `RefsError` returns false (call `check` or `parseCurie` for kind and position); a scheme without
-   * a pattern accepts any id, a refused one throws `unsupported_pattern`. */
+   * `RefsError` returns false (call `parseCurie` or `checkUcum` for kind and position); a scheme
+   * without a pattern accepts any id, a refused one throws `unsupported_pattern`. */
   matches(local: string): boolean {
     if (this.refused !== null) throw new RefsError("unsupported_pattern", `${this.prefix}: ${this.refused}`);
-    if (this.grammar !== null) return grammarError(this, local) === null;
+    if (this.grammar !== null) return grammarError(this.grammar, local) === null;
     return this.pattern === null || compiledPattern(this.pattern).test(local);
   }
 }
@@ -186,7 +180,7 @@ export function parseCurie(text: string, registry: Registry): Curie {
   const scheme = registry.scheme(canonical);
   if (scheme.grammar !== null) {
     // A scheme with a grammar has no pattern and is not refused.
-    const error = grammarError(scheme, local);
+    const error = grammarError(scheme.grammar, local);
     if (error !== null) {
       if (error.position === undefined) throw error;
       throw new RefsError(

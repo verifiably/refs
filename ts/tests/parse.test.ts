@@ -146,6 +146,11 @@ describe("named grammars", () => {
     expect(() => new Scheme({ ...base, grammar: new Grammar("nope", 1) })).toThrow(/implements no grammar/);
   });
 
+  test("Scheme does not expose a public check method", () => {
+    expect("check" in Scheme.prototype).toBe(false);
+    expect("check" in registry.scheme("ucum")).toBe(false);
+  });
+
   test("the position counts code points before the local id", () => {
     const e = refusal(() => parseCurie("UCUM:\u{1F600}", registry));
     expect([e.kind, e.position]).toEqual(["malformed", 5]);
