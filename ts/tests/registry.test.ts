@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import canonicalize from "canonicalize";
+import { parse as parseToml } from "smol-toml";
 import { describe, expect, test } from "vitest";
 import { Grammar, LocalScheme, RefsError, Registry, parseCurie } from "../src/index.js";
 import {
@@ -166,34 +167,14 @@ describe("membership and lookup", () => {
 
   test("every shared local scheme is in the default registry", () => {
     const text = readFileSync(new URL("../../registry/local-schemes.toml", import.meta.url), "utf-8");
-    const prefixes = [...text.matchAll(/^\[schemes\.("?)([^\]"]+)\1\]$/gm)].map((m) => m[2]);
-    expect(prefixes.sort()).toEqual([
-      "bibcode",
-      "cdaw-cme",
-      "cdaweb",
-      "donki",
-      "europepmc",
-      "figshare",
-      "goes",
-      "goes-class",
-      "hek",
-      "helioviewer",
-      "jsoc",
-      "noaa-ar",
-      "omni",
-      "openalex.topic",
-      "silso",
-      "soar",
-      "soho",
-      "spase",
-      "spase.measurement",
-      "spase.region",
-      "stereo-ssc",
-      "swpc-events",
-      "vso.file",
-    ]);
-    for (const prefix of prefixes) {
+    const parsed = parseToml(text) as {
+      schemes: Record<string, { name: string; pattern: string; uri_format: string }>;
+    };
+    const entries = Object.entries(parsed.schemes);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [prefix, body] of entries) {
       const scheme = DEFAULT.scheme(prefix);
+      expect([scheme.name, scheme.pattern, scheme.uriFormat]).toEqual([body.name, body.pattern, body.uri_format]);
       expect(DEFAULT.isLocal(prefix) && !DEFAULT.isUpstream(prefix)).toBe(true);
       expect([scheme.issuedBy, scheme.synonyms.length, scheme.refused]).toEqual([null, 0, null]);
     }

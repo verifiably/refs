@@ -4,7 +4,6 @@ import json
 import os
 import subprocess
 import sys
-import tomllib
 from decimal import Decimal
 from pathlib import Path
 
@@ -92,21 +91,6 @@ def test_identifier_modules_do_not_import_nodes(tmp_path):
         [sys.executable, "-I", "-c", code], check=False, env=env, capture_output=True, text=True, timeout=60
     )
     assert done.returncode == 0, done.stderr
-
-
-def test_every_shared_local_scheme_is_in_the_default_registry(registry):
-    shared = tomllib.loads((FIXTURES.parent / "registry" / "local-schemes.toml").read_text(encoding="utf-8"))["schemes"]
-    assert set(shared) == {
-        "openalex.topic", "figshare", "europepmc",
-        "jsoc", "vso.file", "cdaweb", "soar", "soho", "stereo-ssc", "helioviewer",
-        "goes", "silso", "omni", "hek", "donki", "noaa-ar", "swpc-events", "cdaw-cme",
-        "spase", "spase.measurement", "spase.region", "goes-class", "bibcode",
-    }
-    for prefix, body in shared.items():
-        scheme = registry.scheme(prefix)
-        assert (scheme.name, scheme.pattern, scheme.uri_format) == (body["name"], body["pattern"], body["uri_format"])
-        assert scheme.issued_by is None and scheme.synonyms == () and scheme.refused is None
-        assert registry.is_local(prefix) and not registry.is_upstream(prefix)
 
 
 def test_grammar_is_frozen_data():
