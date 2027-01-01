@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ops-check version 25
+# ops-check version 26
 """Hygiene checks shared by every project: `ops-check` from anywhere inside a repository.
 
 Vendored from ops bin/ops-check as tools/ops-check and run first in a project's check
@@ -22,11 +22,11 @@ exits 2 when it cannot run at all.
 - Conflicted copies: no tracked path may be a Dropbox conflicted copy.
 - Agent scratch: no tracked path may lie under a `.agents/` directory. The global ignore
   keeps one out of `git add`; only `git add -f` gets past it, and only the index shows that.
-- Root source: tracked source files (.py, .js, .mjs, .cjs, .ts, .tsx, .rs, .go, .sh) must
-  not sit at the repository root; move them into the source tree (see code-organization.md).
+- Root source: tracked source files (.py, .js, .mjs, .cjs, .ts, .tsx, .rs, .go, .sh, .lean)
+  must not sit at the repository root; move them into the source tree (see code-organization.md).
   Tool configuration a tool requires at the root is exempt by name pattern: build.rs,
-  conftest.py, *.config.js, *.config.mjs, *.config.cjs, *.config.ts. A repository declares
-  exceptions in its root `.ops-check.toml` under `root_sources_allowed`; an entry naming
+  conftest.py, lakefile.lean, *.config.js, *.config.mjs, *.config.cjs, *.config.ts. A
+  repository declares exceptions in its root `.ops-check.toml` under `root_sources_allowed`; an entry naming
   a path not tracked at the repository root is a finding.
 - Template adoption: replace the literal check_code_cmd placeholder in the root justfile
   with the project's format, lint, and type checks.
@@ -99,8 +99,8 @@ TASK_RECORD = re.compile(r"^(?:tasks/[^/]+|([a-z][a-z0-9]{1,7})/tasks/\1-[0-9a-f
 PROJECT_CONFIG = ".ops-check.toml"
 PROJECT_KEYS = ("layout_allowed", "root_sources_allowed")
 LAYOUT_LINES = 10
-SOURCE_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".rs", ".go", ".sh")
-ROOT_SOURCE_EXEMPT = ("build.rs", "conftest.py", "*.config.js", "*.config.mjs", "*.config.cjs", "*.config.ts")
+SOURCE_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".rs", ".go", ".sh", ".lean")
+ROOT_SOURCE_EXEMPT = ("build.rs", "conftest.py", "lakefile.lean", "*.config.js", "*.config.mjs", "*.config.cjs", "*.config.ts")
 TYPECHECK_SUFFIXES = (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")
 DECLARATION_SUFFIXES = (".d.ts", ".d.mts", ".d.cts")
 JUST_NAME = r"[A-Za-z_][\w-]*"
